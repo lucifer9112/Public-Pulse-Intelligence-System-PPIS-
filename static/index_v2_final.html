@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>PPIS v2 — AI Strategic Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#040810;--s1:#090f1e;--s2:#0e1628;--s3:#141f38;
+  --border:rgba(55,111,255,.13);--b2:rgba(55,111,255,.22);
+  --blue:#376fff;--teal:#00d8b2;--red:#ff3d5c;--amber:#ffaa22;
+  --purple:#9b6dff;--cyan:#00c8ff;--orange:#ff7a22;--green:#22dd88;
+  --text:#d8e4f8;--muted:#4e6a96;--dim:#2d3f5e;
+  --r:10px;--r2:14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;line-height:1.55}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 70% 50% at 10% 0%,rgba(55,111,255,.07) 0%,transparent 60%),
+             radial-gradient(ellipse 50% 40% at 85% 80%,rgba(0,216,178,.05) 0%,transparent 60%),
+             radial-gradient(ellipse 40% 30% at 50% 50%,rgba(155,109,255,.04) 0%,transparent 60%);
+  pointer-events:none;z-index:0}
+
+/* ── LAYOUT ─────────────────────────────────────────── */
+.layout{display:grid;grid-template-columns:240px 1fr;grid-template-rows:52px 1fr;min-height:100vh;position:relative;z-index:1}
+
+/* ── TOPBAR ──────────────────────────────────────────── */
+header{grid-column:1/-1;background:rgba(4,8,16,.94);backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;
+  padding:0 22px;gap:14px;position:sticky;top:0;z-index:200}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;
+  color:var(--text);display:flex;align-items:center;gap:9px;white-space:nowrap}
+.logo-ring{position:relative;width:22px;height:22px;flex-shrink:0}
+.logo-ring::before{content:'';position:absolute;inset:1px;border-radius:50%;
+  background:conic-gradient(var(--blue),var(--teal),var(--purple),var(--blue));
+  animation:spin 3s linear infinite}
+.logo-ring::after{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--bg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ver-tag{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;
+  color:var(--purple);border:1px solid rgba(155,109,255,.3);border-radius:4px;padding:2px 8px}
+.top-sep{width:1px;height:26px;background:var(--border);margin:0 4px}
+.top-label{font-size:11.5px;color:var(--muted)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.sys-ok{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--teal)}
+.sys-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.75)}}
+.clock{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.avatar{width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:pointer}
+
+/* ── SIDEBAR ──────────────────────────────────────────── */
+nav{background:var(--s1);border-right:1px solid var(--border);padding:14px 0 0;
+  display:flex;flex-direction:column;overflow-y:auto}
+.nav-sec{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.18em;
+  color:var(--dim);text-transform:uppercase;padding:12px 18px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 18px;cursor:pointer;
+  color:var(--muted);font-size:12.5px;border-left:2px solid transparent;transition:all .18s;user-select:none}
+.nav-item:hover{background:rgba(55,111,255,.06);color:var(--text)}
+.nav-item.active{color:var(--blue);border-left-color:var(--blue);background:rgba(55,111,255,.09);font-weight:500}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;opacity:.7}
+.nav-item.active svg{opacity:1}
+.new-dot{width:6px;height:6px;border-radius:50%;background:var(--purple);margin-left:auto;animation:pulse 2s infinite}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;border-radius:8px;padding:1px 5px;font-family:'JetBrains Mono',monospace}
+.nav-footer{margin-top:auto;padding:14px 18px;border-top:1px solid var(--border)}
+.fed-mini{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.fed-mini strong{color:var(--text);font-weight:500}
+.mini-bar-wrap{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.mini-bar{height:100%;border-radius:2px}
+
+/* ── MAIN ─────────────────────────────────────────────── */
+main{overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:20px}
+.page{display:none;flex-direction:column;gap:20px;animation:fadeUp .3s ease}
+.page.active{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── PAGE HEADER ──────────────────────────────────────── */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.ph-left h1{font-family:'Syne',sans-serif;font-size:23px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
+.ph-left p{font-size:12px;color:var(--muted);margin-top:3px}
+.ph-right{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.badge-new{font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.1em;
+  background:rgba(155,109,255,.15);color:var(--purple);border:1px solid rgba(155,109,255,.3);
+  border-radius:4px;padding:2px 7px;text-transform:uppercase}
+
+/* ── BUTTONS ──────────────────────────────────────────── */
+.btn{padding:7px 15px;border-radius:7px;font-size:12.5px;font-weight:500;cursor:pointer;
+  border:none;transition:all .18s;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--b2)}
+.btn-ghost:hover{color:var(--text);border-color:rgba(55,111,255,.5)}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:#5590ff;box-shadow:0 0 20px rgba(55,111,255,.35)}
+.btn-purple{background:var(--purple);color:#fff}
+.btn-purple:hover{background:#b380ff;box-shadow:0 0 20px rgba(155,109,255,.35)}
+.btn-teal{background:linear-gradient(135deg,#0a5e54,var(--teal));color:#fff}
+.btn-sm{padding:5px 11px;font-size:11.5px}
+
+/* ── GRIDS ────────────────────────────────────────────── */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.g21{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.g12{display:grid;grid-template-columns:1fr 2fr;gap:14px}
+
+/* ── CARD ─────────────────────────────────────────────── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);
+  padding:18px;position:relative;overflow:hidden}
+.card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(55,111,255,.28),transparent)}
+.card-glow{box-shadow:0 0 28px rgba(55,111,255,.1)}
+.card-purple{box-shadow:0 0 28px rgba(155,109,255,.1)}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.card-action{font-size:11.5px;color:var(--blue);cursor:pointer}
+.card-action:hover{text-decoration:underline}
+
+/* ── KPI ──────────────────────────────────────────────── */
+.kpi{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);
+  padding:18px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.kpi:hover{border-color:rgba(55,111,255,.35);transform:translateY(-1px);box-shadow:0 8px 28px rgba(55,111,255,.1)}
+.kpi-label{font-size:11.5px;color:var(--muted);margin-bottom:8px}
+.kpi-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.kpi-delta{font-size:11px;margin-top:6px;display:flex;align-items:center;gap:4px}
+.up{color:var(--teal)}.dn{color:var(--red)}.neut{color:var(--amber)}
+
+/* ── BADGES ───────────────────────────────────────────── */
+.risk-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;
+  border-radius:4px;font-size:10px;font-weight:600;font-family:'JetBrains Mono',monospace;letter-spacing:.04em}
+.b-crit{background:rgba(255,61,92,.13);color:var(--red);border:1px solid rgba(255,61,92,.28)}
+.b-high{background:rgba(255,170,34,.1);color:var(--amber);border:1px solid rgba(255,170,34,.28)}
+.b-mod{background:rgba(55,111,255,.1);color:var(--blue);border:1px solid rgba(55,111,255,.28)}
+.b-low{background:rgba(0,216,178,.08);color:var(--teal);border:1px solid rgba(0,216,178,.25)}
+.b-purple{background:rgba(155,109,255,.12);color:var(--purple);border:1px solid rgba(155,109,255,.3)}
+.b-live{background:rgba(255,61,92,.15);color:var(--red);animation:blink 1.6s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.55}}
+
+/* ── PROGRESS ──────────────────────────────────────────── */
+.gauge{display:flex;flex-direction:column;gap:9px}
+.g-row{display:flex;flex-direction:column;gap:3px}
+.g-lbl{display:flex;justify-content:space-between;font-size:11.5px}
+.g-name{color:var(--text)}.g-pct{font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px;transition:width 1s ease}
+.f-teal{background:var(--teal)}.f-red{background:var(--red)}.f-amber{background:var(--amber)}
+.f-blue{background:var(--blue)}.f-purple{background:var(--purple)}.f-cyan{background:var(--cyan)}
+.f-grad{background:linear-gradient(90deg,var(--blue),var(--teal))}
+
+/* ── TABLE ────────────────────────────────────────────── */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.1em;text-align:left;padding:7px 10px;border-bottom:1px solid var(--border)}
+.tbl td{padding:10px 10px;border-bottom:1px solid rgba(55,111,255,.05);font-size:12.5px;vertical-align:middle}
+.tbl tr:hover td{background:rgba(55,111,255,.04)}
+.tbl tr:last-child td{border-bottom:none}
+
+/* ── GRAPH CANVAS ─────────────────────────────────────── */
+#graph-canvas{width:100%;border-radius:10px;background:var(--s2);cursor:grab}
+#graph-canvas:active{cursor:grabbing}
+
+/* ── TIMELINE ─────────────────────────────────────────── */
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:14px;padding:10px 0;border-left:1px solid var(--border);margin-left:8px}
+.tl-dot{width:10px;height:10px;border-radius:50%;margin-left:-5.5px;flex-shrink:0;margin-top:4px}
+.tl-body{flex:1;padding-bottom:8px;border-bottom:1px solid rgba(55,111,255,.06)}
+.tl-item:last-child .tl-body{border-bottom:none}
+.tl-title{font-size:12.5px;font-weight:500;margin-bottom:2px}
+.tl-desc{font-size:11.5px;color:var(--muted)}
+.tl-ts{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--dim);margin-top:3px}
+
+/* ── LOADING ──────────────────────────────────────────── */
+.loading{display:flex;align-items:center;justify-content:center;min-height:80px;
+  color:var(--muted);font-size:12px;gap:8px}
+.ld{width:5px;height:5px;border-radius:50%;background:var(--blue);animation:bounce .8s ease-in-out infinite}
+.ld:nth-child(2){animation-delay:.15s}.ld:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* ── MONEY FLOW SVG ───────────────────────────────────── */
+.flow-node{fill:var(--s2);stroke-width:1.5}
+.flow-label{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text);text-anchor:middle}
+.flow-val{font-family:'JetBrains Mono',monospace;font-size:8px;fill:var(--muted);text-anchor:middle}
+
+/* ── SCENARIO ─────────────────────────────────────────── */
+.sc-card{padding:14px;background:var(--s2);border:1px solid var(--border);border-radius:9px}
+.sc-title{font-size:12.5px;font-weight:500;margin-bottom:8px}
+.sc-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sc-metric{text-align:center;padding:8px;background:var(--s3);border-radius:6px}
+.sc-metric-lbl{font-size:10px;color:var(--muted);margin-bottom:4px}
+.sc-metric-val{font-family:'Syne',sans-serif;font-size:18px;font-weight:700}
+
+/* ── DECISION LEVELS ──────────────────────────────────── */
+.dec-level{padding:12px 16px;border-radius:8px;border-left:3px solid;background:var(--s2);margin-bottom:8px}
+.dec-l1{border-left-color:var(--teal)}
+.dec-l2{border-left-color:var(--amber)}
+.dec-l3{border-left-color:var(--red)}
+
+/* ── MEMORY GRID ──────────────────────────────────────── */
+.mem-card{padding:12px;background:var(--s2);border:1px solid var(--border);border-radius:8px;
+  border-top:2px solid}
+.mem-episodic{border-top-color:var(--blue)}
+.mem-semantic{border-top-color:var(--teal)}
+.mem-procedural{border-top-color:var(--purple)}
+.mem-pattern{border-top-color:var(--amber)}
+
+/* ── REALTIME FEED ────────────────────────────────────── */
+.feed-item{padding:10px 14px;border-radius:7px;border-left:3px solid;background:var(--s2);margin-bottom:7px}
+.feed-crit{border-left-color:var(--red)}.feed-high{border-left-color:var(--amber)}
+.feed-info{border-left-color:var(--blue)}.feed-ok{border-left-color:var(--teal)}
+.feed-title{font-size:12.5px;font-weight:500;margin-bottom:2px}
+.feed-desc{font-size:11.5px;color:var(--muted)}
+.feed-meta{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--dim);margin-top:3px}
+
+/* ── SHAP BARS ─────────────────────────────────────────── */
+.shap-row{display:flex;align-items:center;gap:9px;font-size:11.5px;margin-bottom:7px}
+.shap-lbl{width:180px;color:var(--text);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shap-track{flex:1;height:13px;background:var(--s3);border-radius:3px;overflow:hidden;position:relative}
+.shap-pos{height:100%;background:linear-gradient(90deg,#1a3a8f,var(--blue));border-radius:3px;position:absolute;left:0}
+.shap-neg{height:100%;background:linear-gradient(90deg,#8f1a2e,var(--red));border-radius:3px;position:absolute;right:0}
+.shap-val{width:48px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted)}
+
+/* ── SCROLLBAR ─────────────────────────────────────────── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr 1fr}.g21,.g12{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- ── TOPBAR ─────────────────────────────────────────── -->
+<header>
+  <div class="logo"><div class="logo-ring"></div>PPIS</div>
+  <div class="ver-tag">v2.0 — STRATEGIC INTELLIGENCE</div>
+  <div class="top-sep"></div>
+  <span class="top-label">Self-Evolving AI Platform · 10 Active Modules</span>
+  <div class="top-right">
+    <div class="sys-ok"><div class="sys-dot"></div>All 10 Modules Online</div>
+    <div class="clock" id="clock">--:--:-- IST</div>
+    <div class="avatar">SP</div>
+  </div>
+</header>
+
+<!-- ── SIDEBAR ─────────────────────────────────────────── -->
+<nav>
+  <div class="nav-sec">Intelligence</div>
+  <div class="nav-item active" data-page="overview">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Strategic Overview
+  </div>
+  <div class="nav-item" data-page="intel-graph">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><circle cx="5" cy="19" r="3"/><line x1="12" y1="8" x2="19" y2="16"/><line x1="12" y1="8" x2="5" y2="16"/><line x1="5" y1="19" x2="19" y2="19"/></svg>
+    Intelligence Graph
+    <div class="new-dot"></div>
+  </div>
+  <div class="nav-item" data-page="realtime">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Realtime Pipeline
+    <span class="nav-badge" id="nav-alert-count">0</span>
+  </div>
+  <div class="nav-sec">Analysis</div>
+  <div class="nav-item" data-page="scenarios">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+    Scenario Engine
+    <div class="new-dot"></div>
+  </div>
+  <div class="nav-item" data-page="money-flow">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+    Money Flow
+    <div class="new-dot"></div>
+  </div>
+  <div class="nav-item" data-page="advisor">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    Strategic Advisor
+    <div class="new-dot"></div>
+  </div>
+  <div class="nav-sec">System AI</div>
+  <div class="nav-item" data-page="auto-learning">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    Self-Evolving AI
+    <div class="new-dot"></div>
+  </div>
+  <div class="nav-item" data-page="security">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Security Layer
+    <div class="new-dot"></div>
+  </div>
+  <div class="nav-item" data-page="decision">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    Decision Engine
+    <div class="new-dot"></div>
+  </div>
+  <div class="nav-item" data-page="memory">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+    AI Memory
+    <div class="new-dot"></div>
+  </div>
+
+  <div class="nav-footer">
+    <div class="fed-mini">
+      <div style="display:flex;justify-content:space-between;font-size:11px"><span style="color:var(--muted)">Fed. Nodes</span><strong id="nav-nodes">28/28</strong></div>
+      <div class="mini-bar-wrap"><div class="mini-bar f-grad" style="width:100%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-top:4px"><span style="color:var(--muted)">Graph Entities</span><strong style="color:var(--purple)" id="nav-entities">—</strong></div>
+      <div class="mini-bar-wrap"><div class="mini-bar f-purple" id="nav-entity-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+</nav>
+
+<!-- ── MAIN ─────────────────────────────────────────────── -->
+<main>
+
+<!-- ════════════ OVERVIEW ════════════ -->
+<div class="page active" id="page-overview">
+  <div class="ph">
+    <div class="ph-left"><h1>Strategic Intelligence Overview</h1><p>Platform v2.0 · 10 AI modules · Self-evolving · Real-time</p></div>
+    <div class="ph-right">
+      <button class="btn btn-ghost btn-sm" onclick="exportPlatformReport()">↓ Export</button>
+      <button class="btn btn-purple btn-sm" onclick="goto('advisor')">🧠 Get AI Brief</button>
+    </div>
+  </div>
+  <div class="g4" id="ov-kpis">
+    <div class="kpi"><div class="kpi-label">🌐 Graph Entities</div><div class="kpi-val" style="color:var(--purple)" id="ov-entities">—</div><div class="kpi-delta up">↑ Knowledge graph active</div></div>
+    <div class="kpi"><div class="kpi-label">⚡ Realtime Events</div><div class="kpi-val" style="color:var(--cyan)" id="ov-events">—</div><div class="kpi-delta up">↑ Processing live streams</div></div>
+    <div class="kpi"><div class="kpi-label">🔴 Security Incidents</div><div class="kpi-val" style="color:var(--red)" id="ov-incidents">—</div><div class="kpi-delta dn">Active threat monitoring</div></div>
+    <div class="kpi"><div class="kpi-label">🧠 Memory Records</div><div class="kpi-val" style="color:var(--amber)" id="ov-memory">—</div><div class="kpi-delta up">↑ Learning from history</div></div>
+  </div>
+  <div class="g2">
+    <div class="card card-glow">
+      <div class="card-head"><div class="card-title">Module Health Status</div><span class="risk-badge b-live">LIVE</span></div>
+      <div id="ov-module-health"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Active Decisions Queue</div><div class="card-action" onclick="goto('decision')">Manage →</div></div>
+      <div id="ov-decisions"></div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Top Influencers (Graph)</div></div>
+      <div id="ov-influencers"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Money Flow Health</div></div>
+      <div id="ov-flow"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Security Events Today</div></div>
+      <div id="ov-security"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ INTELLIGENCE GRAPH ════════════ -->
+<div class="page" id="page-intel-graph">
+  <div class="ph">
+    <div class="ph-left"><h1>Intelligence Graph Engine</h1><p>Entity network · Hidden connections · Influence mapping · Financial flows</p></div>
+    <div class="ph-right">
+      <button class="btn btn-ghost btn-sm" onclick="addEntityDialog()">+ Entity</button>
+      <button class="btn btn-primary btn-sm" onclick="loadGraph()">↻ Refresh</button>
+    </div>
+  </div>
+  <div class="g4" id="graph-kpis">
+    <div class="kpi"><div class="kpi-label">Entities</div><div class="kpi-val" style="color:var(--purple)" id="gk-entities">—</div></div>
+    <div class="kpi"><div class="kpi-label">Relations</div><div class="kpi-val" style="color:var(--blue)" id="gk-relations">—</div></div>
+    <div class="kpi"><div class="kpi-label">Communities</div><div class="kpi-val" style="color:var(--teal)" id="gk-communities">—</div></div>
+    <div class="kpi"><div class="kpi-label">Graph Density</div><div class="kpi-val" style="color:var(--amber)" id="gk-density">—</div></div>
+  </div>
+  <div class="g21">
+    <div class="card card-purple" style="padding:14px">
+      <div class="card-head"><div class="card-title">Live Network Visualisation</div><span class="badge-new">Interactive</span></div>
+      <canvas id="graph-canvas" height="380"></canvas>
+      <div style="display:flex;gap:14px;margin-top:10px;font-size:11px;flex-wrap:wrap" id="graph-legend"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Top Influencers</div></div>
+        <div id="graph-influencers"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Communities Detected</div></div>
+        <div id="graph-communities"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Entity Network Table</div></div>
+    <table class="tbl"><thead><tr><th>Entity</th><th>Type</th><th>Connections</th><th>Influence Score</th><th>Actions</th></tr></thead>
+    <tbody id="graph-table"></tbody></table>
+  </div>
+</div>
+
+<!-- ════════════ REALTIME PIPELINE ════════════ -->
+<div class="page" id="page-realtime">
+  <div class="ph">
+    <div class="ph-left"><h1>Realtime Data Intelligence</h1><p>Live stream · NLP analysis · Event extraction · Graph updates</p></div>
+    <div class="ph-right">
+      <button class="btn btn-primary btn-sm" onclick="loadRealtime()">▶ Process Batch</button>
+    </div>
+  </div>
+  <div class="g4" id="rt-kpis">
+    <div class="kpi"><div class="kpi-label">📨 Messages Processed</div><div class="kpi-val" style="color:var(--cyan)" id="rt-msgs">—</div></div>
+    <div class="kpi"><div class="kpi-label">🚨 Alerts Fired</div><div class="kpi-val" style="color:var(--red)" id="rt-alerts">—</div></div>
+    <div class="kpi"><div class="kpi-label">😤 Avg Sentiment</div><div class="kpi-val" style="color:var(--text)" id="rt-sentiment">—</div></div>
+    <div class="kpi"><div class="kpi-label">📡 Active Sources</div><div class="kpi-val" style="color:var(--teal)" id="rt-sources">—</div></div>
+  </div>
+  <div class="g21">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Live Event Feed</div><span class="risk-badge b-live">● LIVE</span></div>
+      <div id="rt-feed" style="max-height:400px;overflow-y:auto"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Sentiment Distribution</div></div>
+        <div class="gauge" id="rt-sentiment-gauge"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Active Alerts</div></div>
+        <div id="rt-alert-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ SCENARIOS ════════════ -->
+<div class="page" id="page-scenarios">
+  <div class="ph">
+    <div class="ph-left"><h1>Strategic Scenario Engine</h1><p>Monte Carlo simulation · GDP · Unrest · Supply chain · Conflict</p></div>
+    <div class="ph-right">
+      <button class="btn btn-primary btn-sm" onclick="runAllScenarios()">▶ Run All Scenarios</button>
+    </div>
+  </div>
+  <div class="g2" style="margin-bottom:6px">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Simulation Parameters</div></div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div>
+          <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:5px">Scenario Type</label>
+          <select id="sc-type" class="sel">
+            <option value="economic_sanctions">Economic Sanctions</option>
+            <option value="trade_disruption">Trade Disruption</option>
+            <option value="geopolitical_conflict">Geopolitical Conflict</option>
+            <option value="supply_chain_failure">Supply Chain Failure</option>
+            <option value="pandemic_shock">Pandemic Shock</option>
+            <option value="currency_crisis">Currency Crisis</option>
+            <option value="fintech_disruption">Fintech Disruption</option>
+            <option value="policy_change">Policy Change</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between">Intensity <span style="color:var(--blue);font-family:JetBrains Mono" id="sc-int-lbl">1.0×</span></label>
+          <input type="range" id="sc-int" min="0.1" max="2.0" step="0.1" value="1.0" oninput="document.getElementById('sc-int-lbl').textContent=parseFloat(this.value).toFixed(1)+'×'" style="width:100%;accent-color:var(--blue);margin-top:6px">
+        </div>
+        <div>
+          <label style="font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between">Horizon <span style="color:var(--blue);font-family:JetBrains Mono" id="sc-hor-lbl">12 months</span></label>
+          <input type="range" id="sc-hor" min="3" max="36" step="3" value="12" oninput="document.getElementById('sc-hor-lbl').textContent=this.value+' months'" style="width:100%;accent-color:var(--blue);margin-top:6px">
+        </div>
+        <button class="btn btn-purple" onclick="runScenario()" id="sc-btn">▶ Run Simulation</button>
+      </div>
+    </div>
+    <div class="card" id="sc-result-card">
+      <div class="card-head"><div class="card-title">Simulation Output</div><span class="risk-badge b-mod" id="sc-risk-badge">—</span></div>
+      <div id="sc-results"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Scenario Comparison — All Types</div></div>
+    <div id="sc-comparison" class="g3" style="gap:10px"></div>
+  </div>
+</div>
+
+<!-- ════════════ MONEY FLOW ════════════ -->
+<div class="page" id="page-money-flow">
+  <div class="ph">
+    <div class="ph-left"><h1>Money Flow Intelligence Engine</h1><p>Capital circulation · Bottleneck detection · Leakage analysis · Optimal routes</p></div>
+  </div>
+  <div class="g4" id="mf-kpis">
+    <div class="kpi"><div class="kpi-label">💰 Circulation Health</div><div class="kpi-val" id="mf-health">—</div></div>
+    <div class="kpi"><div class="kpi-label">⛔ Bottlenecks</div><div class="kpi-val" style="color:var(--red)" id="mf-bottlenecks">—</div></div>
+    <div class="kpi"><div class="kpi-label">💧 Leakages</div><div class="kpi-val" style="color:var(--amber)" id="mf-leakages">—</div></div>
+    <div class="kpi"><div class="kpi-label">🔄 Flow Nodes</div><div class="kpi-val" style="color:var(--teal)" id="mf-nodes">—</div></div>
+  </div>
+  <div class="g21">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Economic Circulation Map</div></div>
+      <svg id="mf-vis" style="width:100%;min-height:320px" viewBox="0 0 560 320"></svg>
+      <div id="mf-legend" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11px"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Bottlenecks Detected</div></div>
+        <div id="mf-bottleneck-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Optimal Investment Routes</div></div>
+        <div id="mf-routes"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ ADVISOR ════════════ -->
+<div class="page" id="page-advisor">
+  <div class="ph">
+    <div class="ph-left"><h1>AI Strategic Advisor</h1><p>Recommendations · Risk alerts · Policy suggestions · Intelligence briefs</p></div>
+    <div class="ph-right">
+      <button class="btn btn-purple" onclick="generateBrief()">🧠 Generate Full Brief</button>
+    </div>
+  </div>
+  <div class="g3" id="adv-domain-cards">
+    <div class="card"><div class="card-head"><div class="card-title">Economic Domain</div><button class="btn btn-ghost btn-sm" onclick="getRecommendation('economic','Critical')">Get Rec</button></div><div id="adv-econ"></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">Political Domain</div><button class="btn btn-ghost btn-sm" onclick="getRecommendation('political','Red')">Get Rec</button></div><div id="adv-pol"></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">Security Domain</div><button class="btn btn-ghost btn-sm" onclick="getRecommendation('security','Red')">Get Rec</button></div><div id="adv-sec"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Strategic Intelligence Brief</div><span class="badge-new">AI-Generated</span></div>
+    <div id="adv-brief" style="font-size:13px;line-height:1.8;color:var(--text)">
+      <div class="loading"><div class="ld"></div><div class="ld"></div><div class="ld"></div><span style="margin-left:8px">Click Generate Full Brief to create strategic assessment…</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ AUTO-LEARNING ════════════ -->
+<div class="page" id="page-auto-learning">
+  <div class="ph">
+    <div class="ph-left"><h1>Self-Evolving AI Engine</h1><p>Continuous monitoring · Degradation detection · Auto-retrain · A/B deployment</p></div>
+    <div class="ph-right">
+      <button class="btn btn-teal btn-sm" onclick="triggerEvolution()">⚙ Trigger Evolution</button>
+    </div>
+  </div>
+  <div class="g4" id="al-kpis">
+    <div class="kpi"><div class="kpi-label">Models Managed</div><div class="kpi-val" style="color:var(--teal)" id="al-models">—</div></div>
+    <div class="kpi"><div class="kpi-label">Degraded Models</div><div class="kpi-val" style="color:var(--red)" id="al-degraded">—</div></div>
+    <div class="kpi"><div class="kpi-label">Models Monitored</div><div class="kpi-val" style="color:var(--blue)" id="al-monitored">—</div></div>
+    <div class="kpi"><div class="kpi-label">Evolution Cycles</div><div class="kpi-val" style="color:var(--purple)" id="al-cycles">0</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Model Performance Monitor</div></div>
+      <div id="al-model-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Evolution Timeline</div></div>
+      <div class="timeline" id="al-timeline"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Data Validation Gate — Batch Quality Report</div></div>
+    <div id="al-validation" style="font-size:12.5px;color:var(--muted)">Run validation to see batch quality metrics…</div>
+  </div>
+</div>
+
+<!-- ════════════ SECURITY ════════════ -->
+<div class="page" id="page-security">
+  <div class="ph">
+    <div class="ph-left"><h1>Data Poisoning Detection</h1><p>Z-score · Isolation Forest · LOF · Ensemble disagreement · Data fingerprinting</p></div>
+    <div class="ph-right">
+      <button class="btn btn-ghost btn-sm" onclick="fitBaseline()">Fit Baseline</button>
+      <button class="btn btn-primary btn-sm" onclick="runScan()">▶ Run Scan</button>
+    </div>
+  </div>
+  <div class="g4" id="sec-kpis">
+    <div class="kpi"><div class="kpi-label">Total Incidents</div><div class="kpi-val" style="color:var(--text)" id="sec-total">—</div></div>
+    <div class="kpi"><div class="kpi-label">HIGH Threats</div><div class="kpi-val" style="color:var(--red)" id="sec-high">—</div></div>
+    <div class="kpi"><div class="kpi-label">MEDIUM Threats</div><div class="kpi-val" style="color:var(--amber)" id="sec-med">—</div></div>
+    <div class="kpi"><div class="kpi-label">Blocked</div><div class="kpi-val" style="color:var(--teal)" id="sec-blocked">—</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Last Scan Result</div></div>
+      <div id="sec-scan-result" style="font-size:12.5px;color:var(--muted)">Run a scan to see results…</div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Incident History</div></div>
+      <div id="sec-incidents"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Detection Method Breakdown</div></div>
+    <div class="g3" id="sec-methods"></div>
+  </div>
+</div>
+
+<!-- ════════════ DECISION ENGINE ════════════ -->
+<div class="page" id="page-decision">
+  <div class="ph">
+    <div class="ph-left"><h1>Autonomous Decision Engine</h1><p>Level 1: Recommendations · Level 2: Assisted · Level 3: Autonomous</p></div>
+    <div class="ph-right">
+      <button class="btn btn-primary btn-sm" onclick="runDecisionBatch()">▶ Batch Analysis</button>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="dec-level dec-l1">
+      <div style="font-weight:600;font-size:12.5px;color:var(--teal);margin-bottom:4px">Level 1 — Recommendations Only</div>
+      <div style="font-size:11.5px;color:var(--muted)">System provides analysis and options. Human decides all actions. Safest mode.</div>
+    </div>
+    <div class="dec-level dec-l2">
+      <div style="font-weight:600;font-size:12.5px;color:var(--amber);margin-bottom:4px">Level 2 — Assisted Decision</div>
+      <div style="font-size:11.5px;color:var(--muted)">System recommends with confidence scores. Human approves before execution. Balanced mode.</div>
+    </div>
+    <div class="dec-level dec-l3">
+      <div style="font-weight:600;font-size:12.5px;color:var(--red);margin-bottom:4px">Level 3 — Autonomous (Monitored)</div>
+      <div style="font-size:11.5px;color:var(--muted)">System acts autonomously on routine decisions. Critical decisions still require human approval.</div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Decision Queue</div></div>
+      <div id="dec-queue"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Decision Summary</div></div>
+      <div id="dec-summary"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Batch Intelligence Analysis</div></div>
+    <div id="dec-batch" style="font-size:12.5px;color:var(--muted)">Click Batch Analysis to generate recommendations across all active intelligence…</div>
+  </div>
+</div>
+
+<!-- ════════════ MEMORY ════════════ -->
+<div class="page" id="page-memory">
+  <div class="ph">
+    <div class="ph-left"><h1>AI Memory System</h1><p>Episodic · Semantic · Procedural · Pattern memory — Long-term knowledge retention</p></div>
+    <div class="ph-right">
+      <button class="btn btn-ghost btn-sm" onclick="storeTestMemory()">+ Store Memory</button>
+      <button class="btn btn-primary btn-sm" onclick="recallMemories()">🔍 Recall</button>
+    </div>
+  </div>
+  <div class="g4" id="mem-kpis">
+    <div class="kpi"><div class="kpi-label">Total Memories</div><div class="kpi-val" style="color:var(--text)" id="mem-total">—</div></div>
+    <div class="kpi"><div class="kpi-label">Episodic</div><div class="kpi-val" style="color:var(--blue)" id="mem-ep">—</div></div>
+    <div class="kpi"><div class="kpi-label">Patterns</div><div class="kpi-val" style="color:var(--amber)" id="mem-pat">—</div></div>
+    <div class="kpi"><div class="kpi-label">Procedural</div><div class="kpi-val" style="color:var(--purple)" id="mem-proc">—</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Memory Recall — Recent Events</div></div>
+      <div id="mem-recall-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Detected Patterns</div></div>
+      <div id="mem-patterns"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Memory Type Distribution</div></div>
+    <div class="gauge" id="mem-gauge"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- ── SELECT STYLE ───────────────────────────────────── -->
+<style>
+.sel{background:var(--s2);border:1px solid var(--b2);color:var(--text);padding:7px 11px;
+  border-radius:7px;font-size:12.5px;width:100%;font-family:'DM Sans',sans-serif;cursor:pointer;outline:none}
+.sel:focus{border-color:rgba(55,111,255,.5)}
+</style>
+
+<script>
+// ══════════════════════════════════════════════════════
+// CONFIG & UTILS
+// ══════════════════════════════════════════════════════
+const API = '';
+const $ = id => document.getElementById(id);
+const qs = s => document.querySelector(s);
+
+async function apiFetch(path, method='GET', body=null){
+  try{
+    const opts={method,headers:{'Content-Type':'application/json'}};
+    if(body) opts.body=JSON.stringify(body);
+    const r=await fetch(API+path,opts);
+    return await r.json();
+  }catch(e){ console.warn('API unavailable:', path); return null; }
+}
+
+function fmt(n,d=1){ return typeof n==='number'?n.toFixed(d):String(n||'—'); }
+function pct(n){ return (n>=0?'+':'')+fmt(n)+'%'; }
+function clr(n,inv=false){ return (n>=0)!==inv?'var(--teal)':'var(--red)'; }
+function loading(){ return `<div class="loading"><div class="ld"></div><div class="ld"></div><div class="ld"></div></div>`; }
+function riskBadge(l){ const m={Critical:'b-crit',Red:'b-high',High:'b-high',Yellow:'b-mod',Green:'b-low',Low:'b-low',Moderate:'b-mod'}; return `<span class="risk-badge ${m[l]||'b-mod'}">● ${l}</span>`; }
+function bar(p,cls='f-blue'){ return `<div class="bar"><div class="bar-fill ${cls}" style="width:${Math.min(100,Math.abs(p*100||p))}%"></div></div>`; }
+function gaugeRow(name,val,cls){
+  const p=Math.round(Math.min(1,Math.abs(val))*100);
+  return `<div class="g-row"><div class="g-lbl"><span class="g-name">${name}</span><span class="g-pct">${p}%</span></div>${bar(p,cls)}</div>`;
+}
+
+function istTime(){ return new Intl.DateTimeFormat('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}).format(new Date())+' IST'; }
+setInterval(()=>{ $('clock').textContent=istTime(); },1000);
+$('clock').textContent=istTime();
+
+// ══════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════
+const PAGE_LOADERS = {
+  overview: loadOverview,
+  'intel-graph': loadGraph,
+  realtime: loadRealtime,
+  scenarios: loadScenarios,
+  'money-flow': loadMoneyFlow,
+  advisor: loadAdvisor,
+  'auto-learning': loadAutoLearning,
+  security: loadSecurity,
+  decision: loadDecision,
+  memory: loadMemory,
+};
+
+function goto(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  $('page-'+id)?.classList.add('active');
+  document.querySelector(`.nav-item[data-page="${id}"]`)?.classList.add('active');
+  if(PAGE_LOADERS[id]) PAGE_LOADERS[id]();
+}
+document.querySelectorAll('.nav-item').forEach(el=>el.addEventListener('click',()=>goto(el.dataset.page)));
+
+// ══════════════════════════════════════════════════════
+// OVERVIEW
+// ══════════════════════════════════════════════════════
+async function loadOverview(){
+  const metrics = await apiFetch('/api/v2/platform/metrics');
+  const health  = await apiFetch('/api/v2/platform/health');
+  const infl    = await apiFetch('/api/v2/graph/influencers?top_k=3');
+  const flow    = await apiFetch('/api/v2/money-flow/summary');
+  const dec     = await apiFetch('/api/v2/decision/summary');
+
+  if(metrics){
+    $('ov-entities').textContent = metrics.intelligence_graph?.entities||'—';
+    $('ov-events').textContent   = metrics.realtime?.messages_processed||'—';
+    $('ov-incidents').textContent= metrics.security?.total_incidents||'0';
+    $('ov-memory').textContent   = metrics.memory?.total_memories||'0';
+    $('nav-entities').textContent= metrics.intelligence_graph?.entities||'—';
+    const maxE=50; const e=metrics.intelligence_graph?.entities||0;
+    $('nav-entity-bar').style.width=Math.min(100,e/maxE*100)+'%';
+  }
+
+  if(health){
+    $('ov-module-health').innerHTML = Object.entries(health.modules||{}).map(([mod,status])=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(55,111,255,.06)">
+        <span style="font-size:12.5px;text-transform:capitalize">${mod.replace(/_/g,' ')}</span>
+        <span style="font-family:JetBrains Mono;font-size:10px;color:var(--teal)">✓ ${status}</span>
+      </div>`).join('');
+  }
+
+  if(dec){
+    $('ov-decisions').innerHTML = dec.total_decisions>0 ?
+      `<div style="font-size:12px;color:var(--muted)">Total: <strong style="color:var(--text)">${dec.total_decisions}</strong> · Pending: <strong style="color:var(--amber)">${dec.pending||0}</strong></div>
+       <div style="margin-top:12px;font-size:11.5px;color:var(--muted)">Click Decision Engine to manage</div>` :
+      `<div style="font-size:12px;color:var(--muted)">No decisions logged. Run batch analysis to generate recommendations.</div>`;
+  }
+
+  if(infl?.influencers){
+    $('ov-influencers').innerHTML = infl.influencers.slice(0,3).map(inf=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(55,111,255,.06)">
+        <div><div style="font-size:12px;font-weight:500">${inf.name||'—'}</div><div style="font-size:10.5px;color:var(--muted)">${inf.entity_type||''}</div></div>
+        <div style="font-family:JetBrains Mono;font-size:11px;color:var(--purple)">${fmt(inf.influence_score||0,3)}</div>
+      </div>`).join('');
+  }
+
+  if(flow){
+    const h=flow.circulation_health||{};
+    $('ov-flow').innerHTML=`
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Bottlenecks: <strong style="color:var(--red)">${(flow.bottlenecks||[]).length}</strong> · Leakages: <strong style="color:var(--amber)">${(flow.leakages||[]).length}</strong></div>
+      ${gaugeRow('Velocity',h.avg_velocity||0.5,'f-teal')}${gaugeRow('Efficiency',h.efficiency||0.7,'f-blue')}`;
+  }
+
+  const secInc=await apiFetch('/api/v2/security/incidents');
+  if(secInc){
+    $('ov-security').innerHTML=`
+      <div style="font-size:12.5px;margin-bottom:8px">Total Incidents: <strong style="color:var(--text)">${secInc.total_incidents||0}</strong></div>
+      ${gaugeRow('High Threats',(secInc.by_threat_level?.HIGH||0)/Math.max(1,secInc.total_incidents||1),'f-red')}
+      ${gaugeRow('Medium Threats',(secInc.by_threat_level?.MEDIUM||0)/Math.max(1,secInc.total_incidents||1),'f-amber')}
+      ${gaugeRow('Low Threats',(secInc.by_threat_level?.LOW||0)/Math.max(1,secInc.total_incidents||1),'f-teal')}`;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// INTELLIGENCE GRAPH
+// ══════════════════════════════════════════════════════
+let graphData=null;
+
+async function loadGraph(){
+  const summ = await apiFetch('/api/v2/graph/summary');
+  const comm = await apiFetch('/api/v2/graph/communities');
+  const infl = await apiFetch('/api/v2/graph/influencers?top_k=8');
+  const vis  = await apiFetch('/api/v2/graph/visualisation');
+
+  if(summ){
+    $('gk-entities').textContent  = summ.n_entities||0;
+    $('gk-relations').textContent = summ.n_relations||0;
+    $('gk-communities').textContent= (comm?.communities?.length)||0;
+    $('gk-density').textContent   = fmt(summ.density||0,3);
+    $('nav-entities').textContent = summ.n_entities||0;
+  }
+
+  if(vis){ graphData=vis; drawGraphCanvas(vis); }
+
+  if(infl?.influencers){
+    $('graph-influencers').innerHTML=infl.influencers.map((inf,i)=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(55,111,255,.06)">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:JetBrains Mono;font-size:10px;color:var(--muted)">#${i+1}</span>
+          <div><div style="font-size:12px;font-weight:500">${inf.name||'—'}</div>
+          <div style="font-size:10px;color:var(--muted)">${inf.entity_type}</div></div>
+        </div>
+        <div style="text-align:right"><div style="font-family:JetBrains Mono;font-size:11px;color:var(--purple)">${fmt(inf.influence_score||0,3)}</div>
+        <div style="font-size:10px;color:var(--muted)">${inf.connections||0} conn.</div></div>
+      </div>`).join('');
+  }
+
+  if(comm?.communities){
+    $('graph-communities').innerHTML=comm.communities.slice(0,5).map((c,i)=>`
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(55,111,255,.06)">
+        <span style="font-size:12px">Community ${i+1}</span>
+        <span style="font-family:JetBrains Mono;font-size:10.5px;color:var(--teal)">${(c.members||[]).length} members</span>
+      </div>`).join('');
+  }
+
+  if(vis?.nodes){
+    $('graph-table').innerHTML=vis.nodes.slice(0,12).map(n=>`<tr>
+      <td><strong>${n.label||n.id}</strong></td>
+      <td><span class="risk-badge b-purple">${n.type}</span></td>
+      <td style="font-family:JetBrains Mono;font-size:11px">${n.connections||0}</td>
+      <td style="font-family:JetBrains Mono;font-size:11px;color:var(--purple)">${fmt(n.influence||0,3)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="traceFlows('${n.id}')">Trace Flows</button></td>
+    </tr>`).join('');
+  }
+}
+
+function drawGraphCanvas(vis){
+  const canvas=$('graph-canvas');
+  if(!canvas||!vis?.nodes) return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.offsetWidth||600; canvas.width=W; canvas.height=380;
+  const nodes=vis.nodes; const edges=vis.edges||[];
+  const typeColors={'Person':'#9b6dff','Company':'#376fff','Organization':'#00d8b2','Event':'#ffaa22','Transaction':'#ff3d5c','Location':'#00c8ff','Policy':'#22dd88','News':'#ff7a22'};
+  const positions={};
+  nodes.forEach((n,i)=>{
+    const a=(i/nodes.length)*2*Math.PI;
+    const r=130+Math.random()*40;
+    positions[n.id]={x:W/2+r*Math.cos(a),y:190+r*Math.sin(a)*0.8};
+  });
+
+  ctx.clearRect(0,0,W,380);
+  // Edges
+  edges.forEach(e=>{
+    const s=positions[e.source],t=positions[e.target]; if(!s||!t) return;
+    ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.lineTo(t.x,t.y);
+    ctx.strokeStyle=`rgba(55,111,255,${Math.min(0.6,(e.weight||0.5)*0.7)})`; ctx.lineWidth=Math.max(0.5,(e.weight||0.5)*2);
+    ctx.stroke();
+  });
+  // Nodes
+  nodes.forEach(n=>{
+    const p=positions[n.id]; if(!p) return;
+    const r=8+(n.influence||0)*12; const c=typeColors[n.type]||'#376fff';
+    ctx.beginPath(); ctx.arc(p.x,p.y,r,0,2*Math.PI);
+    ctx.fillStyle=c+'33'; ctx.fill();
+    ctx.strokeStyle=c; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle=c; ctx.font=`500 9px "JetBrains Mono"`;
+    ctx.textAlign='center'; ctx.fillText((n.label||n.id).slice(0,10),p.x,p.y+r+12);
+  });
+
+  // Legend
+  const seenTypes=[...new Set(nodes.map(n=>n.type))];
+  $('graph-legend').innerHTML=seenTypes.map(t=>`
+    <span style="display:flex;align-items:center;gap:5px">
+      <span style="width:8px;height:8px;border-radius:50%;background:${typeColors[t]||'#376fff'};display:inline-block"></span>
+      <span style="color:var(--muted)">${t}</span>
+    </span>`).join('');
+}
+
+async function traceFlows(entityId){
+  const data=await apiFetch('/api/v2/graph/financial-flows','POST',{entity_id:entityId});
+  if(data?.nodes){
+    alert(`Financial trace: ${data.nodes.length} nodes, ${data.edges?.length||0} flow edges found for entity ${entityId}`);
+  }
+}
+
+async function addEntityDialog(){
+  const name=prompt('Entity name:'); if(!name) return;
+  const type=prompt('Entity type (Person/Company/Organization/Event/Transaction/Location/Policy/News):')||'Person';
+  const e=await apiFetch('/api/v2/graph/entities','POST',{entity_type:type,name,attributes:{}});
+  if(e?.id){ alert(`Added: ${e.name} (${e.id})`); loadGraph(); }
+}
+
+// ══════════════════════════════════════════════════════
+// REALTIME
+// ══════════════════════════════════════════════════════
+async function loadRealtime(){
+  const batch=await apiFetch('/api/v2/realtime/batch?n=15');
+  const alerts=await apiFetch('/api/v2/realtime/alerts?limit=10');
+  const stats=await apiFetch('/api/v2/realtime/stats');
+
+  if(stats){
+    $('rt-msgs').textContent    = stats.messages_processed||0;
+    $('rt-alerts').textContent  = stats.alerts_fired||0;
+    $('rt-sources').textContent = (stats.sources_active||[]).length||3;
+    $('nav-alert-count').textContent = stats.alerts_fired||0;
+  }
+
+  if(batch?.items){
+    const avg=batch.items.reduce((s,i)=>s+(i.sentiment?.score||0),0)/Math.max(1,batch.items.length);
+    $('rt-sentiment').textContent=(avg>=0?'+':'')+fmt(avg,2);
+    $('rt-feed').innerHTML=batch.items.slice(0,10).map(item=>{
+      const pol=item.sentiment?.polarity||'neutral';
+      const cls=pol==='negative'?'feed-high':pol==='positive'?'feed-ok':'feed-info';
+      const emo=item.emotion?.dominant_emotion||'';
+      return `<div class="feed-item ${cls}">
+        <div class="feed-title">${item.source||'stream'} · ${item.district||''}</div>
+        <div class="feed-desc">${(item.text||'').slice(0,80)}…</div>
+        <div class="feed-meta">Sentiment: ${pol} · Emotion: ${emo} · Score: ${fmt(item.sentiment?.score||0,3)}</div>
+      </div>`;
+    }).join('');
+
+    // Sentiment gauge
+    const polCounts={positive:0,negative:0,neutral:0};
+    batch.items.forEach(i=>{ const p=i.sentiment?.polarity||'neutral'; polCounts[p]=(polCounts[p]||0)+1; });
+    const tot=Math.max(1,batch.items.length);
+    $('rt-sentiment-gauge').innerHTML=[
+      ['Positive',polCounts.positive/tot,'f-teal'],
+      ['Negative',polCounts.negative/tot,'f-red'],
+      ['Neutral', polCounts.neutral/tot, 'f-blue'],
+    ].map(([n,v,c])=>gaugeRow(n,v,c)).join('');
+  }
+
+  if(alerts?.alerts){
+    $('rt-alert-list').innerHTML=alerts.alerts.slice(0,5).map(a=>`
+      <div class="feed-item feed-${a.severity==='CRITICAL'?'crit':a.severity==='HIGH'?'high':'info'}">
+        <div class="feed-title">${a.district||'—'} · ${a.alert_type||''}</div>
+        <div class="feed-desc">${a.message||''}</div>
+        <div class="feed-meta">${(a.timestamp||'').slice(11,19)} IST</div>
+      </div>`).join('');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// SCENARIOS
+// ══════════════════════════════════════════════════════
+function loadScenarios(){ runAllScenarios(); }
+
+async function runScenario(){
+  const btn=$('sc-btn');
+  btn.textContent='⏳ Simulating…'; btn.disabled=true;
+  const r=await apiFetch('/api/v2/scenario/run','POST',{
+    scenario_type:$('sc-type').value,
+    intensity:parseFloat($('sc-int').value),
+    horizon_months:parseInt($('sc-hor').value),
+    n_simulations:500,
+  });
+  btn.textContent='▶ Run Simulation'; btn.disabled=false;
+  if(!r){$('sc-results').innerHTML='<div style="color:var(--muted)">Error running simulation</div>';return;}
+
+  const riskClr=r.risk_level==='CRITICAL'?'var(--red)':r.risk_level==='HIGH'?'var(--amber)':r.risk_level==='MODERATE'?'var(--blue)':'var(--teal)';
+  $('sc-risk-badge').textContent=r.risk_level||'—'; $('sc-risk-badge').style.color=riskClr;
+  $('sc-results').innerHTML=`
+    <div class="sc-metrics">
+      <div class="sc-metric"><div class="sc-metric-lbl">GDP Impact</div><div class="sc-metric-val" style="color:${(r.gdp_impact_pct||0)<0?'var(--red)':'var(--teal)'}">${fmt(r.gdp_impact_pct||0,1)}%</div></div>
+      <div class="sc-metric"><div class="sc-metric-lbl">Unrest Probability</div><div class="sc-metric-val" style="color:var(--amber)">${fmt(r.unrest_prob_pct||0,1)}%</div></div>
+      <div class="sc-metric"><div class="sc-metric-lbl">Supply Chain Disruption</div><div class="sc-metric-val" style="color:var(--red)">${fmt(r.sc_disruption||0,1)}%</div></div>
+      <div class="sc-metric"><div class="sc-metric-lbl">Economic Impact</div><div class="sc-metric-val" style="color:${riskClr}">${r.risk_level||'—'}</div></div>
+    </div>
+    <div style="margin-top:12px;padding:11px;background:var(--s2);border-radius:8px;font-size:11.5px;color:var(--muted)">
+      Intensity: <strong style="color:var(--text)">${r.intensity}×</strong> · 
+      Region: <strong style="color:var(--text)">${r.region}</strong> · 
+      Simulations: <strong style="color:var(--text)">${r.n_simulations?.toLocaleString()}</strong>
+    </div>`;
+}
+
+async function runAllScenarios(){
+  const types=['economic_sanctions','geopolitical_conflict','pandemic_shock','trade_disruption','supply_chain_failure','currency_crisis'];
+  $('sc-comparison').innerHTML=loading();
+  const results=await Promise.all(types.map(t=>apiFetch('/api/v2/scenario/run','POST',{scenario_type:t,n_simulations:200})));
+  $('sc-comparison').innerHTML=results.map((r,i)=>{
+    if(!r) return '';
+    const gdp=r.gdp_impact_pct||0; const unrest=r.unrest_prob_pct||0;
+    const rClr=r.risk_level==='CRITICAL'?'var(--red)':r.risk_level==='HIGH'?'var(--amber)':'var(--blue)';
+    return `<div class="sc-card">
+      <div class="sc-title">${types[i].replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</div>
+      <div class="sc-metrics">
+        <div class="sc-metric"><div class="sc-metric-lbl">GDP</div><div class="sc-metric-val" style="color:${gdp<0?'var(--red)':'var(--teal)'};font-size:16px">${fmt(gdp,1)}%</div></div>
+        <div class="sc-metric"><div class="sc-metric-lbl">Unrest</div><div class="sc-metric-val" style="color:var(--amber);font-size:16px">${fmt(unrest,0)}%</div></div>
+      </div>
+      <div style="margin-top:8px;text-align:center">${riskBadge(r.risk_level||'Low')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// MONEY FLOW
+// ══════════════════════════════════════════════════════
+async function loadMoneyFlow(){
+  const summ=await apiFetch('/api/v2/money-flow/summary');
+  const vis =await apiFetch('/api/v2/money-flow/vis');
+  const routes=await apiFetch('/api/v2/money-flow/routes','POST',{source:'ForeignInvestor'});
+
+  if(summ){
+    const h=summ.circulation_health||{};
+    $('mf-health').textContent=Math.round((h.efficiency||0.7)*100)+'%';
+    $('mf-health').style.color=(h.efficiency||0.7)>0.6?'var(--teal)':'var(--amber)';
+    $('mf-bottlenecks').textContent=(summ.bottlenecks||[]).length;
+    $('mf-leakages').textContent=(summ.leakages||[]).length;
+    $('mf-nodes').textContent=(vis?.nodes||[]).length;
+
+    $('mf-bottleneck-list').innerHTML=(summ.bottlenecks||[]).slice(0,4).map(b=>`
+      <div style="padding:8px 0;border-bottom:1px solid rgba(55,111,255,.06)">
+        <div style="font-size:12px;font-weight:500;color:var(--red)">${b.node||'—'}</div>
+        <div style="font-size:11px;color:var(--muted)">Retention: ${Math.round((b.retention_pct||0)*100)}% · Impact: ${b.impact||'High'}</div>
+      </div>`).join('') || '<div style="font-size:12px;color:var(--muted)">No bottlenecks detected</div>';
+  }
+
+  if(vis?.nodes) drawMoneyFlowVis(vis);
+
+  if(routes?.routes){
+    $('mf-routes').innerHTML=routes.routes.slice(0,4).map(r=>`
+      <div style="padding:8px;background:var(--s2);border-radius:7px;margin-bottom:6px">
+        <div style="font-size:11.5px;font-weight:500">${r.path?.join(' → ')||'—'}</div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:2px">Efficiency: <strong style="color:var(--teal)">${Math.round((r.efficiency||0)*100)}%</strong></div>
+      </div>`).join('');
+  }
+}
+
+function drawMoneyFlowVis(vis){
+  const svg=$('mf-vis'); if(!svg) return;
+  const W=560,H=300;
+  const nodes=vis.nodes||[]; const edges=vis.edges||[];
+  const typeColors={'Government':'#376fff','Market':'#00d8b2','Infrastructure':'#ffaa22','Business':'#9b6dff','Investor':'#00c8ff','Tax':'#ff3d5c','Consumer':'#22dd88','Export':'#ff7a22'};
+  const positions={};
+  nodes.forEach((n,i)=>{
+    const cols=4; const row=Math.floor(i/cols); const col=i%cols;
+    positions[n.id]={x:80+col*130,y:60+row*110};
+  });
+
+  let svgContent='';
+  // Edges first
+  edges.forEach(e=>{
+    const s=positions[e.source],t=positions[e.target]; if(!s||!t) return;
+    const mx=(s.x+t.x)/2,my=(s.y+t.y)/2-20;
+    const flow=e.flow||e.weight||0.5;
+    svgContent+=`<path d="M${s.x},${s.y} Q${mx},${my} ${t.x},${t.y}" fill="none" stroke="rgba(55,111,255,${Math.min(0.7,flow*0.8)})" stroke-width="${Math.max(1,flow*4)}" marker-end="url(#arr)"/>`;
+    if(e.volume) svgContent+=`<text x="${mx}" y="${my-4}" text-anchor="middle" fill="rgba(55,111,255,.6)" font-size="8" font-family="JetBrains Mono">₹${e.volume}Cr</text>`;
+  });
+  // Nodes
+  nodes.forEach(n=>{
+    const p=positions[n.id]; if(!p) return;
+    const c=typeColors[n.type||n.label]||'#376fff'; const r=28;
+    svgContent+=`<rect x="${p.x-r}" y="${p.y-18}" width="${r*2}" height="36" rx="8" fill="${c}22" stroke="${c}" stroke-width="1.5"/>`;
+    svgContent+=`<text class="flow-label" x="${p.x}" y="${p.y+1}" fill="${c}">${(n.label||n.id).slice(0,8)}</text>`;
+    if(n.amount) svgContent+=`<text class="flow-val" x="${p.x}" y="${p.y+15}">₹${n.amount}Cr</text>`;
+  });
+
+  svg.innerHTML=`<defs><marker id="arr" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto"><polygon points="0 0,6 2,0 4" fill="rgba(55,111,255,.7)"/></marker></defs>${svgContent}`;
+  const seenTypes=[...new Set(nodes.map(n=>n.type||n.label).filter(Boolean))];
+  $('mf-legend').innerHTML=seenTypes.map(t=>`<span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:2px;background:${typeColors[t]||'#376fff'};display:inline-block"></span><span style="color:var(--muted);font-size:10.5px">${t}</span></span>`).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// ADVISOR
+// ══════════════════════════════════════════════════════
+async function loadAdvisor(){ getRecommendation('economic','Critical'); }
+
+async function getRecommendation(domain, risk_level){
+  const elMap={economic:'adv-econ',political:'adv-pol',security:'adv-sec'};
+  const el=$(elMap[domain]); if(!el) return;
+  el.innerHTML=loading();
+  const r=await apiFetch('/api/v2/advisor/recommend','POST',{domain,risk_level,context:{source:'dashboard'}});
+  if(!r){el.innerHTML='<div style="color:var(--muted)">Error</div>';return;}
+  el.innerHTML=`<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Priority: <strong style="color:${r.priority==='URGENT'?'var(--red)':r.priority==='HIGH'?'var(--amber)':'var(--teal)'}">${r.priority||'—'}</strong></div>
+    ${(r.recommendations||[]).slice(0,3).map(rec=>`<div style="padding:6px 0;border-bottom:1px solid rgba(55,111,255,.06)"><div style="font-size:12px">• ${rec}</div></div>`).join('')}`;
+}
+
+async function generateBrief(){
+  $('adv-brief').innerHTML=loading();
+  const snapshot={risk_level:'Critical',active_anomalies:17,districts_at_risk:7,top_threat:'Economic stress cascade'};
+  const r=await apiFetch('/api/v2/advisor/brief','POST',{intelligence_snapshot:snapshot});
+  if(!r){$('adv-brief').innerHTML='<div style="color:var(--muted)">Error generating brief</div>';return;}
+  const brief=r;
+  $('adv-brief').innerHTML=`
+    <div style="margin-bottom:14px">
+      <div style="font-family:Syne,sans-serif;font-size:18px;font-weight:700;color:var(--text);margin-bottom:6px">${brief.title||'Strategic Intelligence Brief'}</div>
+      <div style="font-size:11.5px;color:var(--muted)">${brief.generated_at||''} · Threat Level: <span style="color:var(--red);font-weight:600">${brief.threat_level||'HIGH'}</span></div>
+    </div>
+    ${(brief.sections||[]).map(s=>`
+      <div style="margin-bottom:14px;padding:12px;background:var(--s2);border-radius:8px;border-left:3px solid var(--blue)">
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px;color:var(--blue)">${s.title||''}</div>
+        <div style="font-size:12.5px;color:var(--muted)">${s.content||''}</div>
+        ${s.recommendations?`<div style="margin-top:8px">${(s.recommendations||[]).map(r=>`<div style="font-size:12px;padding:3px 0;color:var(--text)">→ ${r}</div>`).join('')}</div>`:''}
+      </div>`).join('')}`;
+}
+
+// ══════════════════════════════════════════════════════
+// AUTO-LEARNING
+// ══════════════════════════════════════════════════════
+let evolutionCount=0;
+
+async function loadAutoLearning(){
+  const status=await apiFetch('/api/v2/auto-learning/status');
+  if(status){
+    $('al-models').textContent=status.models_managed?.length||0;
+    $('al-degraded').textContent=status.degraded_models?.length||0;
+    $('al-monitored').textContent=status.models_monitored||0;
+    $('al-model-list').innerHTML=Object.entries(status.monitor_details||{}).map(([name,s])=>{
+      const degraded=s.is_degraded; const acc=s.rolling_accuracy||s.baseline_accuracy||0.88;
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(55,111,255,.06)">
+        <div><div style="font-size:12.5px;font-weight:500;text-transform:capitalize">${name.replace(/_/g,' ')}</div>
+        <div style="font-size:10.5px;color:var(--muted)">Accuracy: ${Math.round((acc||0.88)*100)}%</div></div>
+        <div>${degraded?'<span class="risk-badge b-crit">DEGRADED</span>':'<span class="risk-badge b-low">HEALTHY</span>'}</div>
+      </div>`;
+    }).join('');
+    $('al-timeline').innerHTML=[
+      {title:'System initialised',desc:'All 5 models loaded and monitoring started',ts:'Today 00:00',color:'var(--teal)'},
+      {title:'Baseline fitted',desc:'Performance baselines established from 200 samples',ts:'Today 00:01',color:'var(--blue)'},
+      {title:'Monitoring active',desc:'Continuous drift and degradation detection running',ts:'Live',color:'var(--purple)'},
+    ].map(t=>`<div class="tl-item">
+      <div class="tl-dot" style="background:${t.color}"></div>
+      <div class="tl-body"><div class="tl-title">${t.title}</div><div class="tl-desc">${t.desc}</div><div class="tl-ts">${t.ts}</div></div>
+    </div>`).join('');
+  }
+}
+
+async function triggerEvolution(){
+  const btn=event.target; btn.textContent='⏳ Evolving…'; btn.disabled=true;
+  const r=await apiFetch('/api/v2/auto-learning/evolve','POST',{});
+  evolutionCount++;
+  $('al-cycles').textContent=evolutionCount;
+  btn.textContent='⚙ Trigger Evolution'; btn.disabled=false;
+  const msg=r?.evolutions_triggered>0?`${r.evolutions_triggered} models evolved`:'No degradation detected';
+  $('al-validation').innerHTML=`<span style="color:var(--teal)">✓ ${msg}</span> · ${new Date().toLocaleTimeString()}`;
+  if(r?.results?.length){
+    $('al-timeline').innerHTML=r.results.map(ev=>`<div class="tl-item">
+      <div class="tl-dot" style="background:var(--purple)"></div>
+      <div class="tl-body">
+        <div class="tl-title">Evolution cycle — ${ev.model_name||'model'}</div>
+        <div class="tl-desc">${ev.deployed?'New model deployed ✓':'Incumbent retained'} · New acc: ${Math.round((ev.new_accuracy||0.88)*100)}%</div>
+        <div class="tl-ts">${ev.timestamp?.slice(11,19)||''} IST</div>
+      </div></div>`).join('')+($('al-timeline').innerHTML);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// SECURITY
+// ══════════════════════════════════════════════════════
+async function loadSecurity(){
+  const inc=await apiFetch('/api/v2/security/incidents');
+  if(inc){
+    $('sec-total').textContent  =inc.total_incidents||0;
+    $('sec-high').textContent   =inc.by_threat_level?.HIGH||0;
+    $('sec-med').textContent    =inc.by_threat_level?.MEDIUM||0;
+    $('sec-blocked').textContent=inc.total_blocked||0;
+    $('sec-incidents').innerHTML=(inc.recent_incidents||[]).slice(0,5).map(i=>`
+      <div style="padding:7px 0;border-bottom:1px solid rgba(55,111,255,.06)">
+        <div style="display:flex;justify-content:space-between">
+          <span style="font-size:12px;font-weight:500">${i.source||'—'}</span>
+          <span class="risk-badge ${i.threat_level==='HIGH'?'b-crit':i.threat_level==='MEDIUM'?'b-high':'b-mod'}">${i.threat_level||'LOW'}</span>
+        </div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:2px">${i.signals_fired?.join(', ')||''}</div>
+      </div>`).join('')||'<div style="font-size:12px;color:var(--muted)">No incidents logged yet. Run a scan.</div>';
+    $('sec-methods').innerHTML=[
+      {name:'Z-Score Detector',desc:'Statistical outlier detection (>3.5σ)',status:'Active'},
+      {name:'Isolation Forest',desc:'Rank-based isolation scoring',status:'Active'},
+      {name:'LOF Proxy',desc:'Local reachability density (k=5)',status:'Active'},
+      {name:'Ensemble Disagreement',desc:'Multi-model label conflict detection',status:'Active'},
+      {name:'Distribution Monitor',desc:'KL divergence drift detection',status:'Active'},
+      {name:'Data Fingerprinting',desc:'Hash-based replay/duplicate detection',status:'Active'},
+    ].map(m=>`<div style="padding:12px;background:var(--s2);border-radius:8px">
+      <div style="font-size:12px;font-weight:500;margin-bottom:4px">${m.name}</div>
+      <div style="font-size:10.5px;color:var(--muted);margin-bottom:6px">${m.desc}</div>
+      <span class="risk-badge b-low">✓ ${m.status}</span>
+    </div>`).join('');
+  }
+}
+
+async function fitBaseline(){
+  const r=await apiFetch('/api/v2/security/fit-baseline','POST',{clean_values:[...Array(200)].map((_,i)=>i*0.5+Math.random())});
+  alert(r?.status==='baseline_fitted'?`✓ Baseline fitted with ${r.n_samples} samples`:'Error fitting baseline');
+}
+
+async function runScan(){
+  const poisoned=[...Array(45)].map(()=>Math.random()*100).concat([999,998,1500,2000]);
+  const r=await apiFetch('/api/v2/security/scan','POST',{values:poisoned,source:'manual_scan'});
+  if(!r){return;}
+  const tclr=r.threat_level==='HIGH'?'var(--red)':r.threat_level==='MEDIUM'?'var(--amber)':'var(--teal)';
+  $('sec-scan-result').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <strong style="font-size:14px">Scan Complete</strong>
+      <span class="risk-badge ${r.threat_level==='HIGH'?'b-crit':r.threat_level==='MEDIUM'?'b-high':'b-low'}">${r.threat_level}</span>
+    </div>
+    <div class="gauge">
+      ${gaugeRow('Statistical Anomalies',(r.statistical?.anomaly_rate||0),'f-red')}
+      ${gaugeRow('Ensemble Disagreement',(r.ensemble?.mean_disagreement||0)*0.5,'f-amber')}
+      ${gaugeRow('Distribution Drift',(r.distribution?.drift_score||0),'f-purple')}
+    </div>
+    <div style="margin-top:12px;font-size:11.5px;color:var(--muted)">Blocked: <strong style="color:var(--text)">${r.blocked?'YES':'No'}</strong> · Signals: ${(r.signals_fired||[]).join(', ')||'None'}</div>`;
+  loadSecurity();
+}
+
+// ══════════════════════════════════════════════════════
+// DECISION ENGINE
+// ══════════════════════════════════════════════════════
+async function loadDecision(){
+  const summ=await apiFetch('/api/v2/decision/summary');
+  if(summ){
+    $('dec-queue').innerHTML=`
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div style="padding:12px;background:var(--s2);border-radius:8px;text-align:center">
+          <div style="font-size:10.5px;color:var(--muted)">Total</div>
+          <div style="font-family:Syne,sans-serif;font-size:22px;font-weight:700">${summ.total_decisions||0}</div>
+        </div>
+        <div style="padding:12px;background:var(--s2);border-radius:8px;text-align:center">
+          <div style="font-size:10.5px;color:var(--muted)">Pending</div>
+          <div style="font-family:Syne,sans-serif;font-size:22px;font-weight:700;color:var(--amber)">${summ.pending||0}</div>
+        </div>
+      </div>
+      ${(summ.recent_decisions||[]).slice(0,4).map(d=>`
+        <div style="padding:8px;background:var(--s2);border-radius:7px;margin-bottom:6px">
+          <div style="font-size:12px;font-weight:500">${d.action||'—'}</div>
+          <div style="display:flex;justify-content:space-between;margin-top:3px">
+            <span style="font-size:10.5px;color:var(--muted)">Level ${d.autonomy_level}</span>
+            <span style="font-family:JetBrains Mono;font-size:10px;color:var(--blue)">${Math.round((d.confidence||0)*100)}% conf.</span>
+          </div>
+        </div>`).join('')}`;
+    $('dec-summary').innerHTML=`
+      <div class="gauge">
+        ${gaugeRow('Avg Confidence',(summ.avg_confidence||0.8),'f-teal')}
+      </div>
+      <div style="margin-top:12px;font-size:11.5px;color:var(--muted)">
+        By Level: L1: ${summ.by_level?.['1']||0} · L2: ${summ.by_level?.['2']||0} · L3: ${summ.by_level?.['3']||0}
+      </div>`;
+  }
+}
+
+async function runDecisionBatch(){
+  const r=await apiFetch('/api/v2/decision/batch','POST',{intelligence:{risk_level:'Critical',risk_score:0.82,districts_at_risk:['Hisar','Jhansi']}});
+  if(!r?.recommendations){return;}
+  $('dec-batch').innerHTML=r.recommendations.map(rec=>`
+    <div style="padding:10px;background:var(--s2);border-radius:8px;margin-bottom:8px;border-left:3px solid var(--${rec.risk_level==='Critical'?'red':rec.risk_level==='High'?'amber':'blue'})">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <strong style="font-size:12.5px">${rec.action||'—'}</strong>
+        <span style="font-family:JetBrains Mono;font-size:10px;color:var(--blue)">${Math.round((rec.confidence||0)*100)}%</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted)">${rec.rationale||''}</div>
+    </div>`).join('');
+  loadDecision();
+}
+
+// ══════════════════════════════════════════════════════
+// MEMORY
+// ══════════════════════════════════════════════════════
+async function loadMemory(){
+  const stats=await apiFetch('/api/v2/memory/stats');
+  const patterns=await apiFetch('/api/v2/memory/patterns');
+  // Seed some memories first
+  for(const [type,content,tags] of [
+    ['episodic',{event:'Economic crisis',district:'Hisar',severity:0.9},['crisis','economic']],
+    ['procedural',{action:'MSME relief',outcome:'positive',effectiveness:0.85},['decision','economic']],
+    ['pattern',{pattern:'Inflation → MSME stress → unemployment',confidence:0.88},['causal','economic']],
+    ['semantic',{fact:'ε=0.8 differential privacy is Strong level',domain:'privacy'},['privacy','compliance']],
+  ]){
+    await apiFetch('/api/v2/memory/remember','POST',{memory_type:type,content,tags});
+  }
+  const fresh=await apiFetch('/api/v2/memory/stats');
+  if(fresh){
+    $('mem-total').textContent = fresh.total||0;
+    $('mem-ep').textContent    = fresh.by_type?.episodic||0;
+    $('mem-pat').textContent   = fresh.by_type?.pattern||0;
+    $('mem-proc').textContent  = fresh.by_type?.procedural||0;
+    const total=Math.max(1,fresh.total||1);
+    $('mem-gauge').innerHTML=[
+      ['Episodic',(fresh.by_type?.episodic||0)/total,'f-blue'],
+      ['Semantic',(fresh.by_type?.semantic||0)/total,'f-teal'],
+      ['Procedural',(fresh.by_type?.procedural||0)/total,'f-purple'],
+      ['Pattern',(fresh.by_type?.pattern||0)/total,'f-amber'],
+    ].map(([n,v,c])=>gaugeRow(n,v,c)).join('');
+  }
+  const recalled=await apiFetch('/api/v2/memory/recall','POST',{tags:['economic','crisis'],limit:8});
+  if(recalled?.results){
+    $('mem-recall-list').innerHTML=recalled.results.slice(0,6).map(m=>`
+      <div class="mem-card mem-${m.memory_type||'episodic'}" style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="font-family:JetBrains Mono;font-size:9.5px;text-transform:uppercase;color:var(--muted)">${m.memory_type||'episodic'}</span>
+          <span style="font-family:JetBrains Mono;font-size:9px;color:var(--dim)">${(m.timestamp||'').slice(11,19)||'—'}</span>
+        </div>
+        <div style="font-size:12px">${JSON.stringify(m.content||{}).slice(0,80)}…</div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:3px">Importance: ${fmt(m.importance||0.5,2)} · Tags: ${(m.tags||[]).join(', ')}</div>
+      </div>`).join('');
+  }
+  if(patterns?.patterns){
+    $('mem-patterns').innerHTML=patterns.patterns.slice(0,5).map(p=>`
+      <div style="padding:8px;background:var(--s2);border-radius:7px;margin-bottom:6px;border-left:2px solid var(--amber)">
+        <div style="font-size:12px;font-weight:500">${p.id||'Pattern'}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${p.description||''}</div>
+        <div style="font-size:10px;color:var(--amber);margin-top:3px;font-family:JetBrains Mono">Confidence: ${Math.round((p.accuracy||0)*100)}%</div>
+      </div>`).join('')||'<div style="font-size:12px;color:var(--muted)">No patterns detected yet. More data needed.</div>';
+  }
+}
+
+async function storeTestMemory(){
+  const type=prompt('Memory type (episodic/semantic/procedural/pattern):')||'episodic';
+  const text=prompt('Content (JSON or text):')||'{"event":"manual_entry"}';
+  let content={};
+  try{content=JSON.parse(text);}catch{content={text};}
+  const r=await apiFetch('/api/v2/memory/remember','POST',{memory_type:type,content,tags:[type,'manual']});
+  if(r?.status==='stored'){loadMemory();}
+}
+
+async function recallMemories(){
+  const query=prompt('Search tags (comma-separated):')||'economic';
+  const tags=query.split(',').map(s=>s.trim());
+  const r=await apiFetch('/api/v2/memory/recall','POST',{tags,limit:10});
+  if(r?.results) alert(`Recalled ${r.count} memories for tags: ${tags.join(', ')}`);
+}
+
+// ══════════════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════════════
+async function exportPlatformReport(){
+  const metrics=await apiFetch('/api/v2/platform/metrics')||{};
+  const health =await apiFetch('/api/v2/platform/health')||{};
+  const report={generated:new Date().toISOString(),platform:'PPIS v2.0 — AI Strategic Intelligence Platform',modules:health.modules||{},metrics,};
+  const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='ppis_v2_report_'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+loadOverview();
+</script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+# PPIS v2 — Kubernetes Production Deployment
+# Apply: kubectl apply -f kubernetes/
+# Namespace: ppis-prod
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ppis-prod
+  labels:
+    app: ppis
+    version: "2.0"
+---
+# ── ConfigMap ──────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ppis-config
+  namespace: ppis-prod
+data:
+  PPIS_ENV: "production"
+  DB_HOST: "postgres-service"
+  DB_PORT: "5432"
+  DB_NAME: "ppis_db"
+  DB_USER: "ppis_user"
+  INFLUXDB_URL: "http://influxdb-service:8086"
+  INFLUXDB_ORG: "ppis"
+  INFLUXDB_BUCKET: "governance_metrics"
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  KAFKA_BOOTSTRAP: "kafka-service:9092"
+  FEDERATED_EPSILON: "0.8"
+  FEDERATED_ROUNDS: "10"
+---
+# ── Secrets ───────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ppis-secrets
+  namespace: ppis-prod
+type: Opaque
+stringData:
+  DB_PASSWORD: "ppis_secret_2026"
+  INFLUXDB_TOKEN: "ppis_influx_token_2026"
+  GRAFANA_PASSWORD: "ppis_grafana_2026"
+  JWT_SECRET: "ppis_jwt_secret_2026"
+---
+# ── PPIS API Deployment ───────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ppis-api
+  namespace: ppis-prod
+  labels:
+    app: ppis-api
+    version: "2.0"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: ppis-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: ppis-api
+        version: "2.0"
+    spec:
+      containers:
+        - name: ppis-api
+          image: ppis/api:2.0.0
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: ppis-config
+            - secretRef:
+                name: ppis-secrets
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu: "1000m"
+            limits:
+              memory: "8Gi"
+              cpu: "4000m"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 3
+          volumeMounts:
+            - name: model-artifacts
+              mountPath: /app/models
+            - name: graph-data
+              mountPath: /app/data/graph
+      volumes:
+        - name: model-artifacts
+          persistentVolumeClaim:
+            claimName: model-artifacts-pvc
+        - name: graph-data
+          persistentVolumeClaim:
+            claimName: graph-data-pvc
+---
+# ── PPIS API Service ──────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: ppis-api-service
+  namespace: ppis-prod
+spec:
+  selector:
+    app: ppis-api
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+  type: ClusterIP
+---
+# ── PPIS API HorizontalPodAutoscaler ─────────────────────────────────────
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ppis-api-hpa
+  namespace: ppis-prod
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ppis-api
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+---
+# ── Federated Server Deployment ───────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ppis-federated
+  namespace: ppis-prod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ppis-federated
+  template:
+    metadata:
+      labels:
+        app: ppis-federated
+    spec:
+      containers:
+        - name: ppis-federated
+          image: ppis/api:2.0.0
+          command: ["python", "-m", "src.federated.server", "--port", "8080"]
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: ppis-config
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "500m"
+            limits:
+              memory: "4Gi"
+              cpu: "2000m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ppis-federated-service
+  namespace: ppis-prod
+spec:
+  selector:
+    app: ppis-federated
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+# ── Worker Deployment ────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ppis-worker
+  namespace: ppis-prod
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ppis-worker
+  template:
+    metadata:
+      labels:
+        app: ppis-worker
+    spec:
+      containers:
+        - name: ppis-worker
+          image: ppis/worker:2.0.0
+          command: ["python", "-m", "celery", "-A", "src.tasks", "worker", "--loglevel=info"]
+          envFrom:
+            - configMapRef:
+                name: ppis-config
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "500m"
+            limits:
+              memory: "4Gi"
+              cpu: "2000m"
+---
+# ── Persistent Volume Claims ─────────────────────────────────────────────
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-artifacts-pvc
+  namespace: ppis-prod
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: standard
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: graph-data-pvc
+  namespace: ppis-prod
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: standard
+---
+# ── Ingress ────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ppis-ingress
+  namespace: ppis-prod
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  tls:
+    - hosts:
+        - ppis.gov.in
+      secretName: ppis-tls
+  rules:
+    - host: ppis.gov.in
+      http:
+        paths:
+          - path: /api/
+            pathType: Prefix
+            backend:
+              service:
+                name: ppis-api-service
+                port:
+                  number: 80
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ppis-api-service
+                port:
+                  number: 80
+---
+# ── NetworkPolicy ──────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ppis-network-policy
+  namespace: ppis-prod
+spec:
+  podSelector:
+    matchLabels:
+      app: ppis-api
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ppis-prod
+      ports:
+        - protocol: TCP
+          port: 8000
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              name: ppis-prod

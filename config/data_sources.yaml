@@ -1,0 +1,82 @@
+# PPIS Data Sources Configuration
+# config/data_sources.yaml
+
+political_sources:
+  - name: "Social Media Streams"
+    type: kafka_stream
+    topic: political-sentiment-stream
+    languages: [hindi, english, hinglish, regional]
+    refresh_interval_minutes: 5
+
+  - name: "Citizen Complaint Portals"
+    type: api_poll
+    url: "https://pgportal.gov.in/api/complaints"
+    schedule: "*/15 * * * *"
+
+  - name: "Election Commission Data"
+    type: batch
+    url: "https://eci.gov.in/api/data"
+    schedule: "0 0 * * *"
+
+social_sources:
+  - name: "HMIS Hospital Data"
+    type: batch
+    url: "s3://govt-data-lake/hospital_admissions/"
+    schema: hospital_admissions_v2
+    schedule: "0 2 * * *"
+
+  - name: "Crime Complaint Systems"
+    type: api_poll
+    url: "https://ncrb.gov.in/api/"
+    schedule: "0 6 * * *"
+
+  - name: "Education Ministry DIKSHA"
+    type: api_poll
+    url: "https://diksha.gov.in/api/"
+    schedule: "0 1 * * *"
+
+  - name: "Women Safety Portals"
+    type: api_poll
+    url: "https://womensafety.gov.in/api/"
+    schedule: "0 3 * * *"
+
+economic_sources:
+  - name: "Agri Commodity Prices"
+    type: api_poll
+    url: "https://agmarknet.gov.in/api/prices"
+    commodities: [wheat, rice, fuel, onion, tomato, potato, pulses]
+    schedule: "0 18 * * *"
+
+  - name: "Employment Portals"
+    type: api_poll
+    urls:
+      - "https://ncs.gov.in/api/jobs"
+      - "https://epfindia.gov.in/api/"
+    schedule: "0 8 * * *"
+
+  - name: "MSME Loan Data"
+    type: batch
+    url: "s3://govt-data-lake/msme_loans/"
+    schedule: "0 4 * * *"
+
+  - name: "Consumer Complaints NCDRC"
+    type: api_poll
+    url: "https://confonet.nic.in/api/"
+    schedule: "0 10 * * *"
+
+  - name: "Market Price Index"
+    type: api_poll
+    url: "https://mospi.gov.in/api/cpi"
+    schedule: "0 12 1 * *"   # Monthly
+
+data_quality:
+  completeness_threshold: 0.95
+  duplication_check: true
+  range_validation: true
+  bias_detection_attributes: [gender, region, caste]
+
+districts:
+  total: 728
+  states: 28
+  union_territories: 8
+  coordinate_system: "WGS84"

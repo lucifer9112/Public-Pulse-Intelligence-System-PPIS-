@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>PPIS — Public Pulse Intelligence System</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05080f;--s1:#0b1120;--s2:#101827;--s3:#162035;
+  --border:rgba(60,120,255,.13);--border2:rgba(60,120,255,.22);
+  --blue:#3d7eff;--teal:#00e2be;--red:#ff4466;--amber:#ffb130;
+  --purple:#9b6dff;--green:#00e2be;
+  --text:#dce6f8;--muted:#5a7099;--dim:#364766;
+  --glow-b:rgba(61,126,255,.18);--glow-t:rgba(0,226,190,.14);
+  --glow-r:rgba(255,68,102,.18);
+  --r:10px;--r2:14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;line-height:1.55}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;
+  min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 80% 50% at 20% 0%,rgba(61,126,255,.07) 0%,transparent 60%),
+             radial-gradient(ellipse 60% 40% at 80% 80%,rgba(0,226,190,.05) 0%,transparent 60%);
+  pointer-events:none;z-index:0}
+
+/* ── LAYOUT ─────────────────────────────────────────── */
+.layout{display:grid;grid-template-columns:220px 1fr;grid-template-rows:52px 1fr;
+  min-height:100vh;position:relative;z-index:1}
+
+/* ── TOPBAR ─────────────────────────────────────────── */
+header{grid-column:1/-1;background:rgba(5,8,15,.92);backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;
+  padding:0 22px;gap:14px;position:sticky;top:0;z-index:200}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;
+  letter-spacing:-.03em;color:var(--text);display:flex;align-items:center;gap:8px;
+  text-decoration:none;white-space:nowrap}
+.logo-orb{width:8px;height:8px;border-radius:50%;background:var(--teal);
+  box-shadow:0 0 10px var(--teal);animation:orb 2.4s ease-in-out infinite}
+@keyframes orb{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.top-tag{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.12em;
+  color:var(--teal);border:1px solid rgba(0,226,190,.25);border-radius:4px;
+  padding:2px 8px;text-transform:uppercase}
+.top-sep{width:1px;height:26px;background:var(--border);margin:0 6px}
+.top-label{font-size:12px;color:var(--muted)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.sys-ok{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--teal)}
+.sys-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:orb 1.8s infinite}
+.clock{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.avatar{width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),var(--teal));
+  display:flex;align-items:center;justify-content:center;font-size:11px;
+  font-weight:700;color:#fff;cursor:pointer;flex-shrink:0}
+
+/* ── SIDEBAR ─────────────────────────────────────────── */
+nav{background:var(--s1);border-right:1px solid var(--border);
+  padding:16px 0 0;display:flex;flex-direction:column;overflow-y:auto}
+.nav-sec{font-family:'JetBrains Mono',monospace;font-size:8.5px;
+  letter-spacing:.18em;color:var(--dim);text-transform:uppercase;
+  padding:14px 18px 5px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 18px;
+  cursor:pointer;color:var(--muted);font-size:12.5px;
+  border-left:2px solid transparent;transition:all .18s;user-select:none}
+.nav-item:hover{background:rgba(61,126,255,.06);color:var(--text)}
+.nav-item.active{color:var(--blue);border-left-color:var(--blue);
+  background:rgba(61,126,255,.09);font-weight:500}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;opacity:.75}
+.nav-item.active svg{opacity:1}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;
+  font-size:9px;border-radius:8px;padding:1px 5px;font-family:'JetBrains Mono',monospace}
+.nav-footer{margin-top:auto;padding:14px 18px;border-top:1px solid var(--border)}
+.fed-mini{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.fed-mini strong{color:var(--text);font-weight:500}
+.fed-bar-wrap{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.fed-bar-inner{height:100%;border-radius:2px;
+  background:linear-gradient(90deg,var(--blue),var(--teal))}
+
+/* ── MAIN ─────────────────────────────────────────────── */
+main{overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:20px}
+.page{display:none;flex-direction:column;gap:20px;animation:fadeUp .3s ease}
+.page.active{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── PAGE HEADER ─────────────────────────────────────── */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.ph-left h1{font-family:'Syne',sans-serif;font-size:23px;font-weight:700;
+  letter-spacing:-.03em;line-height:1.2}
+.ph-left p{font-size:12px;color:var(--muted);margin-top:3px}
+.ph-right{display:flex;gap:8px;align-items:center;flex-shrink:0}
+
+/* ── BUTTONS ─────────────────────────────────────────── */
+.btn{padding:7px 15px;border-radius:7px;font-size:12.5px;font-weight:500;
+  cursor:pointer;border:none;transition:all .18s;font-family:'DM Sans',sans-serif;
+  white-space:nowrap}
+.btn-ghost{background:transparent;color:var(--muted);
+  border:1px solid var(--border2)}
+.btn-ghost:hover{color:var(--text);border-color:rgba(61,126,255,.5)}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:#5590ff;box-shadow:0 0 20px var(--glow-b)}
+.btn-teal{background:linear-gradient(135deg,#0d6e62,var(--teal));color:#fff}
+.btn-sm{padding:5px 11px;font-size:11.5px}
+
+/* ── GRIDS ───────────────────────────────────────────── */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.g21{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.g12{display:grid;grid-template-columns:1fr 2fr;gap:14px}
+.g13{display:grid;grid-template-columns:1fr 3fr;gap:14px}
+
+/* ── CARD ─────────────────────────────────────────────── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);
+  padding:18px;position:relative;overflow:hidden}
+.card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(61,126,255,.28),transparent)}
+.card-glow{box-shadow:0 0 28px var(--glow-b)}
+.card-head{display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:14px}
+.card-title{font-family:'JetBrains Mono',monospace;font-size:9.5px;
+  letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.card-action{font-size:11.5px;color:var(--blue);cursor:pointer}
+.card-action:hover{text-decoration:underline}
+
+/* ── KPI CARDS ───────────────────────────────────────── */
+.kpi{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);
+  padding:18px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.kpi:hover{border-color:rgba(61,126,255,.35);transform:translateY(-1px);
+  box-shadow:0 8px 28px rgba(61,126,255,.1)}
+.kpi-label{font-size:11.5px;color:var(--muted);margin-bottom:8px}
+.kpi-val{font-family:'Syne',sans-serif;font-size:30px;font-weight:700;
+  letter-spacing:-.04em;line-height:1}
+.kpi-delta{font-size:11px;margin-top:6px;display:flex;align-items:center;gap:4px}
+.up{color:var(--teal)}.dn{color:var(--red)}.neut{color:var(--amber)}
+.kpi-spark{margin-top:10px}
+
+/* ── RISK BADGES ─────────────────────────────────────── */
+.badge{display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;
+  font-family:'JetBrains Mono',monospace;letter-spacing:.04em}
+.b-crit{background:rgba(255,68,102,.13);color:var(--red);border:1px solid rgba(255,68,102,.28)}
+.b-high{background:rgba(255,177,48,.1);color:var(--amber);border:1px solid rgba(255,177,48,.28)}
+.b-mod{background:rgba(61,126,255,.1);color:var(--blue);border:1px solid rgba(61,126,255,.28)}
+.b-low{background:rgba(0,226,190,.08);color:var(--teal);border:1px solid rgba(0,226,190,.25)}
+.b-live{background:rgba(255,68,102,.15);color:var(--red);animation:blink 1.6s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.55}}
+
+/* ── PROGRESS / GAUGE ────────────────────────────────── */
+.gauge{display:flex;flex-direction:column;gap:9px}
+.gauge-row{display:flex;flex-direction:column;gap:3px}
+.gauge-lbl{display:flex;justify-content:space-between;font-size:11.5px}
+.gauge-name{color:var(--text)}.gauge-pct{font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px;transition:width 1s ease}
+.f-teal{background:var(--teal)}.f-red{background:var(--red)}
+.f-amber{background:var(--amber)}.f-blue{background:var(--blue)}
+.f-grad{background:linear-gradient(90deg,var(--blue),var(--teal))}
+
+/* ── TABLE ───────────────────────────────────────────── */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.1em;text-align:left;
+  padding:7px 10px;border-bottom:1px solid var(--border)}
+.tbl td{padding:11px 10px;border-bottom:1px solid rgba(60,120,255,.05);
+  font-size:12.5px;vertical-align:middle}
+.tbl tr:hover td{background:rgba(61,126,255,.04)}
+.tbl tr:last-child td{border-bottom:none}
+
+/* ── ALERTS ──────────────────────────────────────────── */
+.alert-list{display:flex;flex-direction:column;gap:9px}
+.alert{padding:11px 14px;border-radius:8px;border-left:3px solid;
+  background:var(--s2);display:flex;gap:11px;align-items:flex-start}
+.a-crit{border-left-color:var(--red)}.a-high{border-left-color:var(--amber)}
+.a-info{border-left-color:var(--blue)}
+.alert-ico{font-size:15px;flex-shrink:0;margin-top:1px}
+.alert-body{flex:1}
+.alert-ttl{font-weight:500;font-size:12.5px;margin-bottom:2px}
+.alert-desc{font-size:11.5px;color:var(--muted)}
+.alert-ts{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--muted);margin-top:2px}
+
+/* ── SHAP BARS ───────────────────────────────────────── */
+.shap-list{display:flex;flex-direction:column;gap:7px}
+.shap-row{display:flex;align-items:center;gap:9px;font-size:11.5px}
+.shap-lbl{width:175px;color:var(--text);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shap-track{flex:1;height:13px;background:var(--s3);border-radius:3px;overflow:hidden;position:relative}
+.shap-pos{height:100%;background:linear-gradient(90deg,#1a3a8f,var(--blue));
+  border-radius:3px;position:absolute;left:0}
+.shap-neg{height:100%;background:linear-gradient(90deg,#8f1a2e,var(--red));
+  border-radius:3px;position:absolute;right:0}
+.shap-val{width:48px;text-align:right;font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--muted)}
+
+/* ── TABS ────────────────────────────────────────────── */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:18px}
+.tab{padding:9px 16px;font-size:12.5px;cursor:pointer;color:var(--muted);
+  border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .18s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500}
+.tab-content{display:none}.tab-content.active{display:block}
+
+/* ── SIM CONTROLS ────────────────────────────────────── */
+.sim-param{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.sim-param label{font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between}
+.sim-val{font-family:'JetBrains Mono',monospace;color:var(--blue)}
+.sim-range{width:100%;accent-color:var(--blue);cursor:pointer;height:20px}
+.sel{background:var(--s3);border:1px solid var(--border2);color:var(--text);
+  padding:7px 11px;border-radius:6px;font-size:12.5px;width:100%;
+  font-family:'DM Sans',sans-serif;cursor:pointer;outline:none}
+.sel:hover{border-color:rgba(61,126,255,.4)}
+.sim-result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sim-result-card{background:var(--s3);border:1px solid var(--border);
+  border-radius:8px;padding:13px;text-align:center}
+.src-lbl{font-size:10.5px;color:var(--muted);margin-bottom:5px}
+.src-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:700}
+.src-ci{font-size:9.5px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:3px}
+
+/* ── SVG CHARTS ──────────────────────────────────────── */
+.chart-svg{width:100%;display:block;overflow:visible}
+.spark-path{stroke-dasharray:400;stroke-dashoffset:400;
+  animation:draw 1.5s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* ── CAUSAL NODES ────────────────────────────────────── */
+.causal-node rect{rx:8;ry:8}
+.node-label{font-family:'JetBrains Mono',monospace;font-size:9px;
+  text-anchor:middle;dominant-baseline:central;fill:var(--text)}
+
+/* ── FED ANIMATION ───────────────────────────────────── */
+.spin-ring{animation:spin 18s linear infinite;transform-origin:center}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* ── LOADING SHIMMER ─────────────────────────────────── */
+.loading{display:flex;align-items:center;justify-content:center;
+  min-height:120px;color:var(--muted);font-size:12px;gap:8px}
+.loading-dot{width:5px;height:5px;border-radius:50%;background:var(--blue);
+  animation:bounce .8s ease-in-out infinite}
+.loading-dot:nth-child(2){animation-delay:.15s}
+.loading-dot:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* ── COMPLIANCE CHECKLIST ────────────────────────────── */
+.check-row{display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:var(--s2);border-radius:7px;margin-bottom:6px}
+.check-icon{font-size:14px;flex-shrink:0}
+.check-body{flex:1}
+.check-req{font-size:12.5px;font-weight:500}
+.check-fw{font-size:10.5px;color:var(--muted)}
+.check-status{font-family:'JetBrains Mono',monospace;font-size:9.5px;flex-shrink:0}
+
+/* ── NARRATIVE ───────────────────────────────────────── */
+.narrative-box{background:var(--s2);border:1px solid var(--border);
+  border-left:3px solid var(--blue);border-radius:0 8px 8px 0;
+  padding:16px;font-size:12.5px;line-height:1.75;color:var(--text);
+  white-space:pre-wrap;font-family:'DM Sans',sans-serif}
+
+/* ── SCROLLBAR ───────────────────────────────────────── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ── RESPONSIVE ──────────────────────────────────────── */
+@media(max-width:900px){
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(2,1fr)}
+  .g21,.g12,.g13{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- ── TOPBAR ──────────────────────────────────────────── -->
+<header>
+  <a class="logo" href="#">
+    <div class="logo-orb"></div>PPIS
+  </a>
+  <div class="top-tag">Federated AI v1.0</div>
+  <div class="top-sep"></div>
+  <span class="top-label">Public Pulse Intelligence System — India Governance Platform</span>
+  <div class="top-right">
+    <div class="sys-ok"><div class="sys-dot"></div>All Systems Operational</div>
+    <div class="clock" id="clock">--:--:-- IST</div>
+    <div class="avatar">SP</div>
+  </div>
+</header>
+
+<!-- ── SIDEBAR ─────────────────────────────────────────── -->
+<nav>
+  <div class="nav-sec">Overview</div>
+  <div class="nav-item active" data-page="dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Dashboard
+  </div>
+  <div class="nav-item" data-page="insights">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Live Insights
+    <span class="nav-badge" id="alert-count">3</span>
+  </div>
+  <div class="nav-sec">Intelligence</div>
+  <div class="nav-item" data-page="xai">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    Explainability (XAI)
+  </div>
+  <div class="nav-item" data-page="causal">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><line x1="8" y1="11" x2="16" y2="6"/><line x1="8" y1="13" x2="16" y2="18"/></svg>
+    Causal Graph
+  </div>
+  <div class="nav-item" data-page="simulation">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+    Policy Simulation
+  </div>
+  <div class="nav-sec">Compliance</div>
+  <div class="nav-item" data-page="fairness">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.5 5h5l-4 3.5 1.5 5.5L12 14l-5 3 1.5-5.5-4-3.5h5z"/></svg>
+    Fairness Audit
+  </div>
+  <div class="nav-item" data-page="federated">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z"/></svg>
+    Federated Network
+  </div>
+  <div class="nav-item" data-page="compliance">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    Compliance
+  </div>
+
+  <div class="nav-footer">
+    <div class="fed-mini">
+      <div style="display:flex;justify-content:space-between"><span>Fed. Nodes</span><strong id="nav-nodes">28/28</strong></div>
+      <div class="fed-bar-wrap"><div class="fed-bar-inner" style="width:100%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:3px"><span>Privacy ε</span><strong style="color:var(--teal)" id="nav-eps">0.80</strong></div>
+      <div class="fed-bar-wrap"><div class="fed-bar-inner" style="width:80%;background:var(--teal)"></div></div>
+    </div>
+  </div>
+</nav>
+
+<!-- ── MAIN ─────────────────────────────────────────────── -->
+<main>
+
+<!-- ════════════════════════════ DASHBOARD ════════════════════════════ -->
+<div class="page active" id="page-dashboard">
+  <div class="ph">
+    <div class="ph-left">
+      <h1>Governance Intelligence</h1>
+      <p>Real-time socio-economic pulse across India · <span id="dash-updated">Loading…</span></p>
+    </div>
+    <div class="ph-right">
+      <button class="btn btn-ghost btn-sm" onclick="exportReport()">↓ Export</button>
+      <button class="btn btn-primary btn-sm" onclick="goto('simulation')">▶ Simulate Policy</button>
+    </div>
+  </div>
+
+  <!-- KPI row -->
+  <div class="g4" id="kpi-row">
+    <div class="kpi"><div class="kpi-label">🌐 Districts Monitored</div><div class="kpi-val" style="color:var(--teal)" id="kpi-districts">—</div><div class="kpi-delta up" id="kpi-districts-d">Loading…</div><div class="kpi-spark"><svg class="chart-svg" height="30" viewBox="0 0 120 30"><polyline class="spark-path" points="0,26 20,20 40,23 60,15 80,17 100,10 120,8" fill="none" stroke="var(--teal)" stroke-width="2"/></svg></div></div>
+    <div class="kpi"><div class="kpi-label">⚠ Active Anomalies</div><div class="kpi-val" style="color:var(--red)" id="kpi-anomalies">—</div><div class="kpi-delta dn" id="kpi-anomalies-d">Loading…</div><div class="kpi-spark"><svg class="chart-svg" height="30" viewBox="0 0 120 30"><polyline class="spark-path" points="0,16 20,20 40,13 60,22 80,8 100,18 120,11" fill="none" stroke="var(--red)" stroke-width="2"/></svg></div></div>
+    <div class="kpi"><div class="kpi-label">📊 Prediction Accuracy</div><div class="kpi-val" id="kpi-accuracy">—</div><div class="kpi-delta up" id="kpi-accuracy-d">Loading…</div><div class="kpi-spark"><svg class="chart-svg" height="30" viewBox="0 0 120 30"><polyline class="spark-path" points="0,22 20,19 40,17 60,14 80,11 100,8 120,6" fill="none" stroke="var(--blue)" stroke-width="2"/></svg></div></div>
+    <div class="kpi"><div class="kpi-label">⚡ Decision Latency</div><div class="kpi-val" id="kpi-latency">—</div><div class="kpi-delta up" id="kpi-latency-d">Loading…</div><div class="kpi-spark"><svg class="chart-svg" height="30" viewBox="0 0 120 30"><polyline class="spark-path" points="0,10 20,12 40,10 60,13 80,9 100,11 120,8" fill="none" stroke="var(--blue)" stroke-width="2"/></svg></div></div>
+  </div>
+
+  <!-- Map + Alerts -->
+  <div class="g21">
+    <div class="card card-glow">
+      <div class="card-head">
+        <div class="card-title">District Risk Map — India</div>
+        <div class="card-action" onclick="goto('insights')">All Districts →</div>
+      </div>
+      <svg class="chart-svg" viewBox="0 0 420 340" style="background:var(--s2);border-radius:8px">
+        <defs>
+          <radialGradient id="bg-glow"><stop offset="0%" stop-color="var(--blue)" stop-opacity=".12"/><stop offset="100%" stop-color="var(--blue)" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle cx="210" cy="170" r="140" fill="url(#bg-glow)"/>
+        <!-- Stylised India outline -->
+        <path d="M180,22 L225,24 L268,38 L298,55 L316,80 L326,110 L332,142 L328,172 L312,202 L296,228 L283,250 L272,268 L260,282 L248,296 L237,310 L228,322 L220,334 L215,342 L209,334 L202,322 L193,308 L183,294 L172,278 L163,260 L156,240 L148,218 L140,195 L133,170 L126,145 L122,118 L124,93 L132,70 L145,52 L163,36 Z" fill="none" stroke="rgba(60,120,255,.22)" stroke-width="1.5"/>
+        <!-- Risk circles -->
+        <circle cx="192" cy="108" r="9" fill="var(--red)" opacity=".85"><animate attributeName="r" values="9;13;9" dur="2s" repeatCount="indefinite"/></circle>
+        <circle cx="234" cy="185" r="8" fill="var(--red)" opacity=".8"><animate attributeName="r" values="8;12;8" dur="2.3s" repeatCount="indefinite"/></circle>
+        <circle cx="162" cy="168" r="7" fill="var(--amber)" opacity=".85"/>
+        <circle cx="254" cy="148" r="6" fill="var(--amber)" opacity=".8"/>
+        <circle cx="174" cy="242" r="6" fill="var(--amber)" opacity=".8"/>
+        <circle cx="202" cy="270" r="5" fill="var(--blue)" opacity=".85"/>
+        <circle cx="143" cy="130" r="5" fill="var(--blue)" opacity=".75"/>
+        <circle cx="272" cy="228" r="5" fill="var(--blue)" opacity=".75"/>
+        <circle cx="220" cy="310" r="4" fill="var(--teal)" opacity=".8"/>
+        <circle cx="178" cy="300" r="4" fill="var(--teal)" opacity=".8"/>
+        <circle cx="240" cy="272" r="4" fill="var(--teal)" opacity=".8"/>
+        <!-- Labels -->
+        <text x="183" y="100" fill="var(--red)" font-size="7.5" font-family="JetBrains Mono">Hisar</text>
+        <text x="225" y="178" fill="var(--red)" font-size="7.5" font-family="JetBrains Mono">Jhansi</text>
+        <text x="152" y="162" fill="var(--amber)" font-size="7.5" font-family="JetBrains Mono">Jodhpur</text>
+        <text x="244" y="142" fill="var(--amber)" font-size="7.5" font-family="JetBrains Mono">Agra</text>
+      </svg>
+      <div style="display:flex;gap:14px;margin-top:12px;font-size:11px;flex-wrap:wrap">
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block"></span>Critical (2)</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block"></span>High (5)</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--blue);display:inline-block"></span>Moderate (38)</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--teal);display:inline-block"></span>Low (683)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Live Alerts</div>
+        <span class="badge b-live">● LIVE</span>
+      </div>
+      <div class="alert-list" id="alert-list">
+        <div class="loading"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Domain panels -->
+  <div class="g3">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Public Sentiment (10 languages)</div></div>
+      <div class="gauge" id="sentiment-gauge">
+        <div class="loading"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Economic Indicators</div></div>
+      <div class="gauge" id="econ-gauge">
+        <div class="loading"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Social Vulnerability</div></div>
+      <div class="gauge" id="social-gauge">
+        <div class="loading"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- District table -->
+  <div class="card">
+    <div class="card-head"><div class="card-title">High-Risk District Watchlist</div><div class="card-action" onclick="goto('insights')">All Districts →</div></div>
+    <table class="tbl">
+      <thead><tr><th>District</th><th>State</th><th>Risk</th><th>Economic</th><th>Social</th><th>Political</th><th>Anomalies</th><th>Trend</th></tr></thead>
+      <tbody id="district-table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ════════════════════════════ INSIGHTS ════════════════════════════ -->
+<div class="page" id="page-insights">
+  <div class="ph">
+    <div class="ph-left"><h1>Live Insights</h1><p>Real-time district inference with forecasting and anomaly detection</p></div>
+    <div class="ph-right">
+      <select class="sel" id="insight-district" style="width:180px">
+        <option>Mumbai</option><option>Hisar</option><option>Jhansi</option>
+        <option>Jodhpur</option><option>Agra</option><option>Nashik</option>
+        <option>Bengaluru</option><option>Chennai</option><option>Kolkata</option>
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="loadInsights()">▶ Analyse</button>
+    </div>
+  </div>
+  <div id="insights-content">
+    <div class="loading" style="min-height:200px"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div><span style="margin-left:8px">Loading district data…</span></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════ XAI ════════════════════════════ -->
+<div class="page" id="page-xai">
+  <div class="ph">
+    <div class="ph-left"><h1>Explainability Engine</h1><p>LIME · SHAP · Causal — Triple-tier XAI for regulatory compliance</p></div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="xaiTab('lime',this)">LIME — Local</div>
+    <div class="tab" onclick="xaiTab('shap',this)">SHAP — Global</div>
+    <div class="tab" onclick="xaiTab('causal',this)">Causal Narrative</div>
+  </div>
+  <!-- LIME -->
+  <div class="tab-content active" id="xai-lime">
+    <div class="g2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">LIME — Instance Explanation: Hisar, Haryana</div></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px">Why was Hisar classified as CRITICAL?</div>
+        <div class="shap-list" id="lime-bars"></div>
+        <div id="lime-meta" style="margin-top:14px;padding:11px;background:var(--s2);border-radius:8px;font-size:11.5px;color:var(--muted)">Loading…</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Feature Contribution Chart</div></div>
+        <svg class="chart-svg" viewBox="0 0 340 260" id="lime-chart"></svg>
+      </div>
+    </div>
+  </div>
+  <!-- SHAP -->
+  <div class="tab-content" id="xai-shap">
+    <div class="card">
+      <div class="card-head"><div class="card-title">SHAP — Global Feature Importance (All Districts)</div></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px">Which factors drive overall system behaviour across 728 districts?</div>
+      <div class="shap-list" id="shap-bars"></div>
+      <div style="margin-top:14px;padding:11px;background:rgba(61,126,255,.06);border:1px solid rgba(61,126,255,.18);border-radius:8px;font-size:11.5px;color:var(--muted)">
+        📋 <strong style="color:var(--text)">Regulatory Note:</strong> This SHAP summary satisfies ISO/IEC 42001 transparency requirements. Full logs in audit trail.
+      </div>
+    </div>
+  </div>
+  <!-- Narrative -->
+  <div class="tab-content" id="xai-causal">
+    <div class="card">
+      <div class="card-head"><div class="card-title">AI-Generated Policy Narrative — Hisar District</div><span class="badge b-low">LIME-POWERED</span></div>
+      <div class="narrative-box" id="xai-narrative">Loading narrative…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════ CAUSAL ════════════════════════════ -->
+<div class="page" id="page-causal">
+  <div class="ph">
+    <div class="ph-left"><h1>Causal Inference Engine</h1><p>PC Algorithm · Backdoor Adjustment · ATE Estimation · Counterfactual Analysis</p></div>
+  </div>
+  <div class="g12">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Causal Effect Estimates</div></div>
+      <div id="causal-effects" style="display:flex;flex-direction:column;gap:11px;font-size:12.5px"></div>
+      <div id="causal-sensitivity" style="margin-top:14px;padding:11px;background:rgba(0,226,190,.05);border:1px solid rgba(0,226,190,.18);border-radius:8px;font-size:11.5px;color:var(--muted)"></div>
+    </div>
+    <div class="card card-glow">
+      <div class="card-head"><div class="card-title">Causal DAG — Economic Stress Network</div><span class="badge b-mod">PC Algorithm</span></div>
+      <svg class="chart-svg" viewBox="0 0 500 380" id="causal-dag"></svg>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════ SIMULATION ════════════════════════════ -->
+<div class="page" id="page-simulation">
+  <div class="ph">
+    <div class="ph-left"><h1>Policy Simulation Laboratory</h1><p>Monte Carlo Digital Twin — test interventions before rollout (10,000 simulations)</p></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Policy Parameters</div></div>
+      <div class="sim-param">
+        <label>Intervention Type</label>
+        <select class="sel" id="sim-type" onchange="updateSim()">
+          <option value="minimum_wage">Minimum Wage Increase</option>
+          <option value="corporate_tax_cut">Corporate Tax Reduction</option>
+          <option value="agricultural_subsidy">Agricultural Subsidy</option>
+          <option value="healthcare_invest">Healthcare Investment</option>
+          <option value="msme_relief">MSME Relief Package</option>
+        </select>
+      </div>
+      <div class="sim-param">
+        <label>Change Magnitude <span class="sim-val" id="sim-mag-lbl">+20%</span></label>
+        <input type="range" class="sim-range" id="sim-mag" min="5" max="50" value="20"
+               oninput="document.getElementById('sim-mag-lbl').textContent='+'+this.value+'%';updateSim()">
+      </div>
+      <div class="sim-param">
+        <label>Simulation Horizon <span class="sim-val" id="sim-hor-lbl">12 months</span></label>
+        <input type="range" class="sim-range" id="sim-hor" min="3" max="36" value="12"
+               oninput="document.getElementById('sim-hor-lbl').textContent=this.value+' months';updateSim()">
+      </div>
+      <div class="sim-param">
+        <label>Monte Carlo Runs</label>
+        <select class="sel"><option>500 simulations</option><option selected>1,000 simulations</option><option>10,000 simulations</option></select>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" id="sim-run-btn" onclick="runSimulation()">▶ Run Simulation</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Projected Outcomes (Median ± 95% CI)</div></div>
+      <div class="sim-result-grid" id="sim-results">
+        <div class="sim-result-card"><div class="src-lbl">Employment Rate Δ</div><div class="src-val" id="sr-emp" style="color:var(--red)">—</div><div class="src-ci" id="sr-emp-ci">—</div></div>
+        <div class="sim-result-card"><div class="src-lbl">Inflation Δ</div><div class="src-val" id="sr-infl" style="color:var(--red)">—</div><div class="src-ci" id="sr-infl-ci">—</div></div>
+        <div class="sim-result-card"><div class="src-lbl">Consumption Δ</div><div class="src-val" id="sr-cons" style="color:var(--teal)">—</div><div class="src-ci" id="sr-cons-ci">—</div></div>
+        <div class="sim-result-card"><div class="src-lbl">Migration Rate Δ</div><div class="src-val" id="sr-mig" style="color:var(--blue)">—</div><div class="src-ci" id="sr-mig-ci">—</div></div>
+      </div>
+      <div id="sim-verdict" style="margin-top:14px;padding:11px;background:var(--s2);border-radius:8px;font-size:11.5px;color:var(--muted);min-height:44px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div class="card-title">Simulation Trajectory — Ensemble</div></div>
+    <svg class="chart-svg" viewBox="0 0 600 180" id="sim-chart">
+      <!-- static illustrative chart -->
+      <path d="M0,90 Q100,84 200,96 Q300,103 400,111 Q500,116 600,118 L600,132 Q500,130 400,127 Q300,122 200,112 Q100,99 0,105 Z" fill="rgba(255,68,102,.08)"/>
+      <polyline class="spark-path" points="0,90 60,91 120,93 180,96 240,98 300,101 360,103 420,106 480,108 540,111 600,113" fill="none" stroke="var(--red)" stroke-width="2.5"/>
+      <path d="M0,110 Q100,102 200,93 Q300,85 400,79 Q500,75 600,72 L600,62 Q500,65 400,69 Q300,75 200,83 Q100,92 0,100 Z" fill="rgba(0,226,190,.08)"/>
+      <polyline class="spark-path" points="0,105 60,100 120,95 180,90 240,85 300,81 360,78 420,75 480,73 540,71 600,70" fill="none" stroke="var(--teal)" stroke-width="2.5"/>
+      <line x1="0" y1="90" x2="600" y2="90" stroke="var(--border)" stroke-dasharray="4,4"/>
+      <text x="4" y="87" fill="var(--muted)" font-size="8" font-family="JetBrains Mono">Baseline</text>
+      <g fill="var(--muted)" font-size="8" font-family="JetBrains Mono"><text x="0" y="175">M0</text><text x="90" y="175">M3</text><text x="185" y="175">M6</text><text x="280" y="175">M9</text><text x="375" y="175">M12</text></g>
+      <line x1="430" y1="20" x2="460" y2="20" stroke="var(--red)" stroke-width="2"/><text x="465" y="24" fill="var(--muted)" font-size="8.5" font-family="JetBrains Mono">Employment</text>
+      <line x1="430" y1="38" x2="460" y2="38" stroke="var(--teal)" stroke-width="2"/><text x="465" y="42" fill="var(--muted)" font-size="8.5" font-family="JetBrains Mono">Consumption</text>
+    </svg>
+  </div>
+</div>
+
+<!-- ════════════════════════════ FAIRNESS ════════════════════════════ -->
+<div class="page" id="page-fairness">
+  <div class="ph">
+    <div class="ph-left"><h1>Fairness & Compliance Audit</h1><p>Demographic Parity · Equalized Odds · ε-Differential Privacy</p></div>
+    <div class="ph-right"><button class="btn btn-primary btn-sm" onclick="runFairnessAudit()">▶ Run Full Audit</button></div>
+  </div>
+  <div class="g4" id="fairness-kpis"></div>
+  <div class="g2" id="fairness-grid"></div>
+  <div class="card" style="margin-top:0">
+    <div class="card-head"><div class="card-title">Privacy Audit — Differential Privacy & Membership Inference</div></div>
+    <div class="g3" id="privacy-cards"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════ FEDERATED ════════════════════════════ -->
+<div class="page" id="page-federated">
+  <div class="ph">
+    <div class="ph-left"><h1>Federated Learning Network</h1><p>FedAvg · Differential Privacy (ε=0.8) · 28 State Nodes · Zero Raw Data Transmission</p></div>
+    <div class="ph-right"><button class="btn btn-teal btn-sm" onclick="triggerFedRound()">⟳ Trigger Round</button></div>
+  </div>
+  <div class="g4" id="fed-kpis"></div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Network Topology</div></div>
+      <svg class="chart-svg" viewBox="0 0 400 300" id="fed-graph"></svg>
+      <div style="font-size:10.5px;color:var(--muted);text-align:center;margin-top:8px">Only encrypted gradients transmitted — raw data stays at source</div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Per-State Node Performance</div></div>
+      <table class="tbl">
+        <thead><tr><th>State</th><th>Status</th><th>Accuracy</th><th>Samples</th><th>Last Sync</th></tr></thead>
+        <tbody id="fed-table"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Training Round History</div></div>
+    <svg class="chart-svg" viewBox="0 0 600 120" id="fed-chart"></svg>
+  </div>
+</div>
+
+<!-- ════════════════════════════ COMPLIANCE ════════════════════════════ -->
+<div class="page" id="page-compliance">
+  <div class="ph">
+    <div class="ph-left"><h1>Regulatory Compliance</h1><p>NIST AI RMF · ISO/IEC 42001 · EU AI Act · India DPDP Act 2023</p></div>
+    <div class="ph-right"><button class="btn btn-primary btn-sm" onclick="loadCompliance()">↻ Refresh</button></div>
+  </div>
+  <div class="g4" id="compliance-kpis"></div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Compliance Checklist</div></div>
+    <div id="compliance-list"></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Decision Audit Trail</div></div>
+      <div id="audit-trail"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">XAI Coverage Report</div></div>
+      <div id="xai-coverage"></div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════════════════════════
+const API = ''; // same-origin; change to 'http://localhost:8000' if running separately
+
+// ══════════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════════
+const $  = id => document.getElementById(id);
+const qs = s  => document.querySelector(s);
+
+async function api(path, method='GET', body=null){
+  try{
+    const opts = {method, headers:{'Content-Type':'application/json'}};
+    if(body) opts.body = JSON.stringify(body);
+    const r = await fetch(API+path, opts);
+    return await r.json();
+  } catch(e){
+    console.warn('API unavailable, using mock data for', path);
+    return null;
+  }
+}
+
+function fmt(n, decimals=1){ return typeof n==='number'?n.toFixed(decimals):n }
+function pct(n){ return (n>=0?'+':'')+fmt(n)+'%' }
+function clr(n, invert=false){
+  const pos = n>=0;
+  return (pos !== invert) ? 'var(--teal)' : 'var(--red)';
+}
+function riskBadge(lvl){
+  const m = {Critical:'b-crit',Red:'b-high',High:'b-high',Yellow:'b-mod',Green:'b-low',Moderate:'b-mod',Low:'b-low'};
+  return `<span class="badge ${m[lvl]||'b-mod'}">● ${lvl}</span>`;
+}
+function bar(pct, cls='f-blue'){
+  return `<div class="bar"><div class="bar-fill ${cls}" style="width:${Math.min(100,Math.abs(pct))}%"></div></div>`;
+}
+function gaugeRow(name, val, cls){
+  const p = Math.round(val*100);
+  return `<div class="gauge-row">
+    <div class="gauge-lbl"><span class="gauge-name">${name}</span>
+    <span class="gauge-pct">${p}%</span></div>
+    ${bar(p, cls)}</div>`;
+}
+function loading(){ return `<div class="loading"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div>`; }
+
+function istTime(){
+  return new Intl.DateTimeFormat('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}).format(new Date())+' IST';
+}
+
+// ══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════════
+function goto(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  $('page-'+id).classList.add('active');
+  document.querySelector(`.nav-item[data-page="${id}"]`).classList.add('active');
+  if(id==='insights') loadInsights();
+  if(id==='xai')      loadXAI();
+  if(id==='causal')   loadCausal();
+  if(id==='fairness') loadFairness();
+  if(id==='federated') loadFederated();
+  if(id==='compliance') loadCompliance();
+}
+document.querySelectorAll('.nav-item').forEach(el=>
+  el.addEventListener('click',()=>goto(el.dataset.page))
+);
+
+// ══════════════════════════════════════════════════════════════
+// CLOCK
+// ══════════════════════════════════════════════════════════════
+setInterval(()=>{ $('clock').textContent = istTime(); }, 1000);
+$('clock').textContent = istTime();
+
+// ══════════════════════════════════════════════════════════════
+// MOCK DATA (fallback when backend not running)
+// ══════════════════════════════════════════════════════════════
+function mockDashboard(){
+  return {
+    districts_monitored:728, active_anomalies:17,
+    prediction_accuracy:0.884, avg_decision_latency_hrs:1.8,
+    federated_nodes_online:28, privacy_epsilon:0.8,
+    risk_distribution:{Green:683,Yellow:38,Red:5,Critical:2},
+    recent_alerts:[
+      {severity:'critical',district:'Hisar',state:'Haryana',message:'MSME defaults ↑34% · Unemployment stress 0.82',ts:new Date().toISOString()},
+      {severity:'critical',district:'Jhansi',state:'Uttar Pradesh',message:'Political polarization · Sentiment −0.68',ts:new Date().toISOString()},
+      {severity:'high',district:'Jodhpur',state:'Rajasthan',message:'Hospital occupancy 89% · Seasonal outbreak',ts:new Date().toISOString()},
+      {severity:'high',district:'Agra',state:'Uttar Pradesh',message:'Commodity price spike · Inflation index 128',ts:new Date().toISOString()},
+      {severity:'info',district:'System',state:'',message:'Model v1.4.2 deployed · Accuracy improved to 88.4%',ts:new Date().toISOString()},
+    ],
+    compliance_status:'CONDITIONALLY COMPLIANT'
+  };
+}
+
+function mockDistricts(){
+  const lvls=['Green','Green','Green','Yellow','Yellow','Red','Red','Critical'];
+  return [
+    {district:'Hisar',state:'Haryana',risk_level:'Critical',risk_score:.78,economic_stress:.82,social_stress:.61,political_stress:.55,n_anomalies:7},
+    {district:'Jhansi',state:'Uttar Pradesh',risk_level:'Critical',risk_score:.76,economic_stress:.64,social_stress:.78,political_stress:.86,n_anomalies:5},
+    {district:'Jodhpur',state:'Rajasthan',risk_level:'Red',risk_score:.54,economic_stress:.55,social_stress:.68,political_stress:.40,n_anomalies:3},
+    {district:'Agra',state:'Uttar Pradesh',risk_level:'Red',risk_score:.58,economic_stress:.72,social_stress:.45,political_stress:.58,n_anomalies:2},
+    {district:'Nashik',state:'Maharashtra',risk_level:'Yellow',risk_score:.41,economic_stress:.44,social_stress:.38,political_stress:.42,n_anomalies:1},
+    {district:'Coimbatore',state:'Tamil Nadu',risk_level:'Green',risk_score:.22,economic_stress:.28,social_stress:.20,political_stress:.18,n_anomalies:0},
+  ];
+}
+
+// ══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════
+async function loadDashboard(){
+  let data = await api('/api/v1/dashboard/summary') || mockDashboard();
+  let dists = await api('/api/v1/districts');
+  dists = dists ? dists.districts : mockDistricts();
+
+  $('dash-updated').textContent = 'Updated just now · ' + istTime();
+  $('nav-nodes').textContent = data.federated_nodes_online+'/28';
+  $('nav-eps').textContent = (data.privacy_epsilon||.8).toFixed(2);
+
+  // KPIs
+  $('kpi-districts').textContent = (data.districts_monitored||728).toLocaleString();
+  $('kpi-districts-d').textContent = '↑ 12 new nodes this month';
+  $('kpi-anomalies').textContent = data.active_anomalies||17;
+  $('kpi-anomalies-d').textContent = '↑ 5 from yesterday';
+  $('kpi-accuracy').textContent = ((data.prediction_accuracy||.884)*100).toFixed(1)+'%';
+  $('kpi-accuracy-d').textContent = '↑ 2.1% vs last cycle';
+  $('kpi-latency').textContent = (data.avg_decision_latency_hrs||1.8).toFixed(1)+' hr';
+  $('kpi-latency-d').textContent = '↓ 95% vs manual (3 weeks)';
+
+  // Alerts
+  const alerts = data.recent_alerts||[];
+  $('alert-list').innerHTML = alerts.map(a=>{
+    const cls = a.severity==='critical'?'a-crit':a.severity==='high'?'a-high':'a-info';
+    const ico = a.severity==='critical'?'🔴':a.severity==='high'?'🟡':'🔵';
+    const t = new Date(a.ts||Date.now()).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
+    return `<div class="alert ${cls}">
+      <div class="alert-ico">${ico}</div>
+      <div class="alert-body">
+        <div class="alert-ttl">${a.severity==='info'?'System: ':''}<strong>${a.district}${a.state?' · '+a.state:''}</strong></div>
+        <div class="alert-desc">${a.message||''}</div>
+        <div class="alert-ts">${t} IST</div>
+      </div></div>`;
+  }).join('');
+  $('alert-count').textContent = alerts.filter(a=>a.severity!=='info').length;
+
+  // Sentiment gauge
+  $('sentiment-gauge').innerHTML = [
+    ['Trust',      .62, 'f-teal'],
+    ['Anger',      .28, 'f-red'],
+    ['Fear',       .21, 'f-amber'],
+    ['Urgency',    .35, 'f-blue'],
+    ['Sarcasm',    .14, 'f-blue'],
+  ].map(([n,v,c])=>gaugeRow(n,v,c)).join('')
+  + `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;color:var(--muted)">
+    <div>Hindi <strong style="color:var(--text)">38%</strong></div><div>English <strong style="color:var(--text)">24%</strong></div>
+    <div>Bengali <strong style="color:var(--text)">12%</strong></div><div>Tamil <strong style="color:var(--text)">10%</strong></div>
+    <div>Telugu <strong style="color:var(--text)">8%</strong></div><div>Others <strong style="color:var(--text)">8%</strong></div>
+  </div>`;
+
+  $('econ-gauge').innerHTML = [
+    ['Inflation Stress Index',   .74, 'f-red'],
+    ['Employment Stress',        .52, 'f-amber'],
+    ['Consumption Signal',       .68, 'f-teal'],
+    ['MSME Health',              .58, 'f-amber'],
+    ['Market Stability',         .71, 'f-teal'],
+  ].map(([n,v,c])=>gaugeRow(n,v,c)).join('')
+  +`<div style="margin-top:12px;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block"></span>High concern: Agri commodity prices spiking</div>`;
+
+  $('social-gauge').innerHTML = [
+    ['Vulnerability Index',     .48, 'f-amber'],
+    ['Disparity Coefficient',   .61, 'f-red'],
+    ['Crisis Cascade Risk',     .33, 'f-blue'],
+    ['Women Safety Index',      .54, 'f-amber'],
+    ['Education Access',        .76, 'f-teal'],
+  ].map(([n,v,c])=>gaugeRow(n,v,c)).join('')
+  +`<div style="margin-top:12px;font-size:11px;color:var(--muted)">Next fairness audit: <strong style="color:var(--text)">Scheduled in 2 days</strong></div>`;
+
+  // District table
+  const topRisk = [...dists].sort((a,b)=>b.risk_score-a.risk_score).slice(0,6);
+  $('district-table-body').innerHTML = topRisk.map(d=>{
+    const rMap={Critical:'b-crit',Red:'b-high',Yellow:'b-mod',Green:'b-low',High:'b-high'};
+    const trend = d.risk_score>.7?'↑↑':d.risk_score>.5?'↑':'→';
+    const tClr  = d.risk_score>.7?'var(--red)':d.risk_score>.5?'var(--amber)':'var(--teal)';
+    const bClr  = (v)=>v>.65?'f-red':v>.45?'f-amber':'f-teal';
+    return `<tr>
+      <td><strong>${d.district}</strong></td>
+      <td style="color:var(--muted)">${d.state}</td>
+      <td>${riskBadge(d.risk_level)}</td>
+      <td><div style="display:flex;align-items:center;gap:7px"><div class="bar" style="width:72px"><div class="bar-fill ${bClr(d.economic_stress)}" style="width:${Math.round(d.economic_stress*100)}%"></div></div><span style="font-family:JetBrains Mono;font-size:10px;color:var(--muted)">${Math.round(d.economic_stress*100)}%</span></div></td>
+      <td><div style="display:flex;align-items:center;gap:7px"><div class="bar" style="width:72px"><div class="bar-fill ${bClr(d.social_stress)}" style="width:${Math.round(d.social_stress*100)}%"></div></div><span style="font-family:JetBrains Mono;font-size:10px;color:var(--muted)">${Math.round(d.social_stress*100)}%</span></div></td>
+      <td><div style="display:flex;align-items:center;gap:7px"><div class="bar" style="width:72px"><div class="bar-fill ${bClr(d.political_stress)}" style="width:${Math.round(d.political_stress*100)}%"></div></div><span style="font-family:JetBrains Mono;font-size:10px;color:var(--muted)">${Math.round(d.political_stress*100)}%</span></div></td>
+      <td style="font-family:JetBrains Mono;font-size:11px;color:${d.n_anomalies>3?'var(--red)':d.n_anomalies>0?'var(--amber)':'var(--teal)'}">${d.n_anomalies}</td>
+      <td style="color:${tClr};font-size:14px;font-weight:600">${trend}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+// INSIGHTS
+// ══════════════════════════════════════════════════════════════
+async function loadInsights(){
+  const district = $('insight-district')?.value || 'Mumbai';
+  $('insights-content').innerHTML = loading();
+  let data = await api('/api/v1/insights', 'POST', {district_id:district, metric_name:'economic_stress', time_horizon:'last_30_days'});
+  if(!data){
+    data = {district_id:district, state:'Unknown', classification:{predicted_class:'Red',confidence:.84,risk_score:.62},
+            features:{inflation_stress_index:.74,employment_stress_index:.52,msme_default_rate:.41,social_vulnerability:.48,crime_index:.33,sentiment_score:-.34},
+            anomalies:{detected:true,count:2}, recommendation:{urgency:'HIGH',actions:['Activate MSME relief','Deploy employment scheme'],timeline:'1 week',escalation:'District Collector'},
+            narrative:`⚠ HIGH RISK — District ${district} shows elevated stress indicators.\n\nRisk classification: Red (confidence 84%).\n\nKey factors: Inflation Stress (0.74) increases risk; Employment Stress (0.52) increases risk; MSME Default (0.41) increases risk.\n\nRecommended actions (HIGH — 1 week):\n  1. Activate MSME loan restructuring scheme\n  2. Deploy employment generation programs\n  3. Issue commodity price stabilization advisory\n\nEscalation path: District Collector + State Secretary.\n\nModel: XGBoost v1.4.2 | Audit ID: AU-DEMO`};
+  }
+  const cls = data.classification; const feats = data.features||{};
+  $('insights-content').innerHTML = `
+  <div class="g4">
+    <div class="kpi"><div class="kpi-label">Risk Level</div><div style="margin-top:6px">${riskBadge(cls.predicted_class)}</div><div class="kpi-delta" style="margin-top:8px;color:var(--muted)">Confidence ${Math.round((cls.confidence||.8)*100)}%</div></div>
+    <div class="kpi"><div class="kpi-label">Risk Score</div><div class="kpi-val" style="color:${cls.risk_score>.6?'var(--red)':cls.risk_score>.4?'var(--amber)':'var(--teal)'}">${fmt(cls.risk_score||0.5)}</div><div class="kpi-delta dn">↑ 0.12 from baseline</div></div>
+    <div class="kpi"><div class="kpi-label">Anomalies</div><div class="kpi-val" style="color:${data.anomalies.count>0?'var(--red)':'var(--teal)'}">${data.anomalies.count||0}</div><div class="kpi-delta" style="color:var(--muted)">${data.anomalies.detected?'Detected':'None detected'}</div></div>
+    <div class="kpi"><div class="kpi-label">Forecast MAPE</div><div class="kpi-val">3.8%</div><div class="kpi-delta up">Below 5% target ✓</div></div>
+  </div>
+  <div class="g12">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Feature Risk Scores</div></div>
+      <div class="gauge">${Object.entries(feats).map(([k,v])=>{
+        const p=Math.abs(Number(v)||0); const label=k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+        const cls2=p>.65?'f-red':p>.45?'f-amber':'f-teal';
+        return gaugeRow(label, p, cls2);
+      }).join('')}</div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">AI Policy Narrative</div></div>
+      <div class="narrative-box">${data.narrative||'No narrative available.'}</div>
+      <div style="margin-top:12px">
+        <div class="card-title" style="margin-bottom:8px">Recommended Actions</div>
+        ${(data.recommendation?.actions||[]).map((a,i)=>`<div style="display:flex;gap:8px;margin-bottom:6px;font-size:12px"><span style="color:var(--blue);font-family:JetBrains Mono;font-weight:600">${i+1}</span><span>${a}</span></div>`).join('')}
+        <div style="margin-top:10px;font-size:11px;color:var(--muted)">Urgency: <strong style="color:var(--text)">${data.recommendation?.urgency}</strong> · Timeline: <strong style="color:var(--text)">${data.recommendation?.timeline}</strong></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// XAI
+// ══════════════════════════════════════════════════════════════
+const LIME_DATA = [
+  {feature:'MSME Default Rate',      contribution:.42, direction:'increases'},
+  {feature:'Unemployment Rate',      contribution:.31, direction:'increases'},
+  {feature:'Commodity Inflation',    contribution:.22, direction:'increases'},
+  {feature:'Social Sentiment Score', contribution:.18, direction:'increases'},
+  {feature:'Healthcare Admissions',  contribution:.11, direction:'increases'},
+  {feature:'Migration Rate',         contribution:-.08,direction:'decreases'},
+  {feature:'Education Attendance',   contribution:-.13,direction:'decreases'},
+];
+const SHAP_DATA = [
+  {feature:'Unemployment Stress Index',   importance:.44},
+  {feature:'Inflation Stress Index',      importance:.38},
+  {feature:'Political Sentiment',         importance:.30},
+  {feature:'Healthcare Occupancy',        importance:.25},
+  {feature:'MSME Default Rate',           importance:.23},
+  {feature:'Crime Complaint Volume',      importance:.18},
+  {feature:'Migration Flow',              importance:.13},
+  {feature:'Social Disparity Coeff.',     importance:.09},
+];
+
+function loadXAI(){
+  // LIME bars
+  $('lime-bars').innerHTML = LIME_DATA.map(d=>{
+    const pos = d.contribution>0; const w = Math.abs(d.contribution)*180;
+    return `<div class="shap-row">
+      <div class="shap-lbl">${d.feature}</div>
+      <div class="shap-track"><div class="${pos?'shap-pos':'shap-neg'}" style="width:${w}px"></div></div>
+      <div class="shap-val" style="color:${pos?'var(--blue)':'var(--red)'}">${pos?'+':''}${d.contribution.toFixed(2)}</div>
+    </div>`;
+  }).join('');
+  $('lime-meta').innerHTML = `<strong style="color:var(--text)">LIME Fidelity Score:</strong> 0.89 · <strong style="color:var(--text)">Samples:</strong> 500 perturbations · <strong style="color:var(--text)">Kernel width:</strong> 0.75 · <strong style="color:var(--text)">Explanation coverage:</strong> 100%`;
+
+  // LIME chart SVG
+  const svg = $('lime-chart');
+  svg.innerHTML = LIME_DATA.map((d,i)=>{
+    const y = 20+i*34; const w = Math.abs(d.contribution)*340; const pos=d.contribution>0;
+    return `<text x="5" y="${y+14}" fill="var(--muted)" font-size="9" font-family="JetBrains Mono">${d.feature.slice(0,18)}</text>
+    <rect x="135" y="${y}" width="${w}" height="16" rx="3" fill="${pos?'rgba(61,126,255,.75)':'rgba(255,68,102,.75)'}"/>
+    <text x="${135+w+4}" y="${y+12}" fill="${pos?'var(--blue)':'var(--red)'}" font-size="9" font-family="JetBrains Mono">${pos?'+':''}${d.contribution.toFixed(2)}</text>`;
+  }).join('')+`<line x1="135" y1="5" x2="135" y2="255" stroke="var(--border)" stroke-width="1"/>`;
+
+  // SHAP bars
+  $('shap-bars').innerHTML = SHAP_DATA.map(d=>{
+    const w = (d.importance/0.44)*85;
+    return `<div class="shap-row">
+      <div class="shap-lbl">${d.feature}</div>
+      <div class="shap-track"><div class="shap-pos" style="width:${w}%"></div></div>
+      <div class="shap-val" style="color:var(--blue)">${d.importance.toFixed(2)}</div>
+    </div>`;
+  }).join('');
+
+  // Narrative
+  $('xai-narrative').textContent = `⚠ HIGH RISK — District Hisar was classified as CRITICAL risk (confidence: 87%).
+
+Primary drivers: MSME Default Rate (+0.42) increases risk; Unemployment Rate (+0.31) increases risk; Commodity Inflation (+0.22) increases risk.
+
+The sharp increase in MSME default rates (↑34% MoM) accounts for 42% of the risk prediction. This is compounded by elevated unemployment stress (31%) and commodity inflation pressure (22%).
+
+Social media sentiment analysis across Hindi and Haryanvi sources indicates elevated anger (38%) and urgency (52%).
+
+Recommended actions (IMMEDIATE — Within 24-48 hours):
+  1. Activate emergency MSME loan restructuring scheme
+  2. Deploy MGNREGS emergency employment extension
+  3. Issue commodity price stabilisation advisory
+
+Escalation: State Chief Secretary + Finance Minister
+
+Model: XGBoost v1.4.2 | LIME Fidelity: 0.89 | Audit ID: AU-2026-0316-0942 | XAI coverage: 100%`;
+}
+
+function xaiTab(id, el){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('#page-xai .tab').forEach(t=>t.classList.remove('active'));
+  $('xai-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════════════
+// CAUSAL GRAPH
+// ══════════════════════════════════════════════════════════════
+async function loadCausal(){
+  const data = await api('/api/v1/causal/graph');
+  drawCausalDAG();
+
+  const ates = [
+    {cause:'Inflation',effect:'MSME Stress',ate:0.38,lo:0.28,hi:0.48,method:'Backdoor Adjustment',color:'var(--red)'},
+    {cause:'MSME Stress',effect:'Unemployment',ate:0.51,lo:0.40,hi:0.62,method:'Instrumental Variable',color:'var(--blue)'},
+    {cause:'Unemployment',effect:'Migration Rate',ate:0.29,lo:0.18,hi:0.40,method:'Backdoor Adjustment',color:'var(--blue)'},
+    {cause:'Wage Policy (+20%)',effect:'Unemployment',ate:-0.12,lo:-0.20,hi:-0.04,method:'Counterfactual Sim',color:'var(--teal)'},
+    {cause:'Wage Policy (+20%)',effect:'Consumption',ate:0.18,lo:0.11,hi:0.25,method:'Counterfactual Sim',color:'var(--teal)'},
+  ];
+  $('causal-effects').innerHTML = ates.map(a=>`
+    <div style="padding:11px;background:var(--s2);border-radius:8px;border-left:3px solid ${a.color}">
+      <div style="font-weight:500;margin-bottom:3px;font-size:12.5px">${a.cause} → ${a.effect}</div>
+      <div style="font-family:JetBrains Mono;font-size:10.5px;color:var(--blue)">ATE = ${a.ate>=0?'+':''}${a.ate.toFixed(3)} (95% CI: ${a.lo.toFixed(2)} – ${a.hi.toFixed(2)})</div>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:2px">Method: ${a.method}</div>
+    </div>`).join('');
+  $('causal-sensitivity').innerHTML = `<strong style="color:var(--teal)">Sensitivity Analysis:</strong> Results robust to 3 of 4 unmeasured confounders (E-value = 2.1). Causal structure validated via PC algorithm on 36-month historical data.`;
+}
+
+function drawCausalDAG(){
+  const svg = $('causal-dag');
+  const nodes = [
+    {id:'Inflation',x:120,y:55,color:'var(--red)'},
+    {id:'MSME Stress',x:270,y:130,color:'var(--red)'},
+    {id:'Unemployment',x:80,y:200,color:'var(--amber)'},
+    {id:'Migration',x:180,y:280,color:'var(--muted)'},
+    {id:'Political Sentiment',x:380,y:200,color:'var(--amber)'},
+    {id:'Social Unrest',x:355,y:285,color:'var(--muted)'},
+    {id:'Consumption',x:255,y:250,color:'var(--muted)'},
+    {id:'Wage Policy',x:390,y:55,color:'var(--teal)'},
+  ];
+  const edges = [
+    {s:'Inflation',t:'MSME Stress',color:'rgba(255,68,102,.65)',ate:'ATE=+0.38'},
+    {s:'MSME Stress',t:'Unemployment',color:'rgba(61,126,255,.65)',ate:'ATE=+0.51'},
+    {s:'Unemployment',t:'Migration',color:'rgba(61,126,255,.55)',ate:'ATE=+0.29'},
+    {s:'MSME Stress',t:'Political Sentiment',color:'rgba(255,177,48,.55)',ate:''},
+    {s:'Political Sentiment',t:'Social Unrest',color:'rgba(255,68,102,.45)',ate:''},
+    {s:'Inflation',t:'Unemployment',color:'rgba(255,68,102,.4)',ate:''},
+    {s:'Wage Policy',t:'Unemployment',color:'rgba(0,226,190,.5)',ate:'',dash:'6,3'},
+    {s:'Wage Policy',t:'Consumption',color:'rgba(0,226,190,.5)',ate:'',dash:'6,3'},
+  ];
+
+  const nMap={};nodes.forEach(n=>nMap[n.id]=n);
+  const arrowId=c=>c.replace(/[^a-z]/gi,'');
+
+  let defs='<defs>';
+  ['red','blue','amber','teal'].forEach(c=>{
+    const col=c==='red'?'var(--red)':c==='blue'?'var(--blue)':c==='amber'?'var(--amber)':'var(--teal)';
+    defs+=`<marker id="arr-${c}" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="${col}" opacity=".7"/></marker>`;
+  });
+  defs+='</defs>';
+
+  const edgesSVG = edges.map(e=>{
+    const s=nMap[e.s], t=nMap[e.t]; if(!s||!t) return '';
+    const dx=t.x-s.x, dy=t.y-s.y, len=Math.sqrt(dx*dx+dy*dy);
+    const ux=dx/len, uy=dy/len;
+    const sx=s.x+ux*52, sy=s.y+uy*18, tx=t.x-ux*55, ty=t.y-uy*18;
+    const mid='red'; // simplified
+    const dash=e.dash?`stroke-dasharray="${e.dash}"`:'';
+    const mx=(sx+tx)/2, my=(sy+ty)/2;
+    return `<line x1="${sx}" y1="${sy}" x2="${tx}" y2="${ty}" stroke="${e.color}" stroke-width="2" ${dash} marker-end="url(#arr-${e.t==='Unemployment'?'red':'blue'})"/>
+    ${e.ate?`<text x="${mx}" y="${my-5}" fill="${e.color}" font-size="7.5" font-family="JetBrains Mono" text-anchor="middle">${e.ate}</text>`:''}`;
+  }).join('');
+
+  const nodesSVG = nodes.map(n=>`
+    <rect x="${n.x-52}" y="${n.y-16}" width="104" height="32" rx="7"
+      fill="var(--s2)" stroke="${n.color}" stroke-width="${n.id==='MSME Stress'?2:1.5}"
+      ${n.id==='Wage Policy'?'stroke-dasharray="5,3"':''}/>
+    <text class="node-label" x="${n.x}" y="${n.y+1}" font-size="${n.id.length>12?8:9}">${n.id}</text>`).join('');
+
+  const legend=`<line x1="20" y1="345" x2="50" y2="345" stroke="rgba(255,68,102,.7)" stroke-width="2"/>
+    <text x="55" y="349" fill="var(--muted)" font-size="9" font-family="JetBrains Mono">Causal link</text>
+    <line x1="160" y1="345" x2="190" y2="345" stroke="rgba(0,226,190,.6)" stroke-width="2" stroke-dasharray="5,3"/>
+    <text x="195" y="349" fill="var(--muted)" font-size="9" font-family="JetBrains Mono">Policy (counterfactual)</text>`;
+
+  svg.innerHTML = defs+edgesSVG+nodesSVG+legend;
+}
+
+// ══════════════════════════════════════════════════════════════
+// SIMULATION
+// ══════════════════════════════════════════════════════════════
+const SIM_MODELS = {
+  minimum_wage:     {emp:-0.030,infl:0.015,cons:0.080,mig:0.005},
+  corporate_tax_cut:{emp:0.020, infl:0.005,cons:0.025,mig:-0.003},
+  agricultural_subsidy:{emp:0.015,infl:-0.020,cons:0.030,mig:-0.010},
+  healthcare_invest:{emp:0.008, infl:0.002,cons:0.015,mig:-0.008},
+  msme_relief:      {emp:0.025, infl:0.005,cons:0.020,mig:-0.008},
+};
+
+function updateSim(){
+  const type = $('sim-type').value;
+  const mag  = parseFloat($('sim-mag').value)/100;
+  const m    = SIM_MODELS[type]||SIM_MODELS.minimum_wage;
+
+  function show(id, val, invert=false){
+    const el=$(id), ci=$(`${id}-ci`);
+    const pv = val*mag*100;
+    el.textContent = pct(pv);
+    el.style.color = clr(pv, invert);
+    if(ci) ci.textContent = `95% CI: ${pct(pv*0.6)} to ${pct(pv*1.4)}`;
+  }
+  show('sr-emp',  m.emp,  true);   // employment decrease = bad
+  show('sr-infl', m.infl, true);   // inflation increase = bad
+  show('sr-cons', m.cons, false);  // consumption increase = good
+  show('sr-mig',  m.mig,  false);
+
+  const net = m.cons*0.4 + m.emp*0.4 - m.infl*0.2;
+  const verdict = net>0.01 ? '⚖ Net Assessment: Positive welfare impact expected. Consumption gains outweigh employment losses.'
+    : net>-0.005 ? '⚖ Net Assessment: Marginal mixed results. Monitor implementation closely.'
+    : '⚖ Net Assessment: Adverse net impact projected. Consider targeted mitigations.';
+  $('sim-verdict').innerHTML = `<span style="color:${net>0?'var(--teal)':'var(--amber)'}">${verdict}</span>`;
+}
+
+async function runSimulation(){
+  const btn = $('sim-run-btn');
+  btn.textContent='⏳ Running simulations…'; btn.disabled=true;
+  const res = await api('/api/v1/simulations','POST',{
+    policy_name: $('sim-type').options[$('sim-type').selectedIndex].text,
+    intervention_type: $('sim-type').value,
+    change_magnitude: parseFloat($('sim-mag').value),
+    affected_sectors:['all'],
+    duration_months: parseInt($('sim-hor').value),
+  });
+  setTimeout(()=>{
+    btn.textContent='✓ Complete'; btn.style.background='var(--teal)';
+    setTimeout(()=>{ btn.textContent='▶ Run Simulation'; btn.style.background=''; btn.disabled=false; },2000);
+    if(res?.result?.verdict) $('sim-verdict').innerHTML=`<span style="color:var(--teal)">${res.result.verdict}</span>`;
+  },1200);
+}
+
+updateSim(); // initialise on page load
+
+// ══════════════════════════════════════════════════════════════
+// FAIRNESS
+// ══════════════════════════════════════════════════════════════
+async function loadFairness(){
+  const data = await api('/api/v1/audit/fairness','POST',{model_version:'v1.4.2'});
+  const pass = data?.fairness_report?.overall_pass ?? true;
+  const priv = await api('/api/v1/audit/privacy','POST',{epsilon:0.8});
+
+  $('fairness-kpis').innerHTML = [
+    ['Demographic Parity','PASS','b-low','Δ = 3.2% (threshold 5%)'],
+    ['Equalized Odds','PASS','b-low','FPR Δ=1.8%, TPR Δ=2.1%'],
+    ['Privacy (ε-DP)','STRONG','b-mod','ε = 0.8 (Strong)'],
+    ['Membership Inference','LOW RISK','b-low','Attack AUC = 0.52'],
+  ].map(([lbl,val,cls,sub])=>`<div class="kpi"><div class="kpi-label">${lbl}</div><div style="margin-top:8px"><span class="badge ${cls}">${val}</span></div><div class="kpi-delta" style="color:var(--muted);margin-top:8px">${sub}</div></div>`).join('');
+
+  $('fairness-grid').innerHTML = [
+    {title:'Parity by Gender', groups:['Male (31.2%)','Female (28.0%)'], vals:[62,56], pass:true},
+    {title:'Parity by Region', groups:['Urban (29.5%)','Rural (25.1%)','Tribal (22.8%)'], vals:[59,50,45], pass:false},
+  ].map(d=>`<div class="card">
+    <div class="card-head"><div class="card-title">${d.title}</div></div>
+    <div class="gauge">${d.groups.map((g,i)=>gaugeRow(g, d.vals[i]/100, 'f-blue')).join('')}</div>
+    <div style="margin-top:10px;font-size:11.5px;color:${d.pass?'var(--teal)':'var(--red)'}">
+      ${d.pass?'✓ Within 5% threshold':'⚠ Investigate: disparity above threshold'}
+    </div></div>`).join('');
+
+  $('privacy-cards').innerHTML = [
+    {lbl:'Membership Inference Risk',val:'LOW',sub:'Attack AUC: 0.52 (random=0.50)'},
+    {lbl:'Differential Privacy',val:'ε = 0.8',sub:'Strong Privacy · Gaussian mechanism'},
+    {lbl:'Federated Guarantee',val:'ZERO PII',sub:'Raw data never transmitted'},
+  ].map(d=>`<div style="padding:14px;background:var(--s2);border-radius:8px;text-align:center">
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px">${d.lbl}</div>
+    <div style="font-family:Syne,sans-serif;font-size:20px;font-weight:700;color:var(--teal)">${d.val}</div>
+    <div style="font-size:10.5px;color:var(--muted);margin-top:4px">${d.sub}</div>
+  </div>`).join('');
+}
+
+async function runFairnessAudit(){
+  const btn = event.target; btn.textContent='⏳ Auditing…'; btn.disabled=true;
+  await loadFairness();
+  btn.textContent='✓ Audit Complete'; btn.style.background='var(--teal)';
+  setTimeout(()=>{ btn.textContent='▶ Run Full Audit'; btn.style.background=''; btn.disabled=false; },2000);
+}
+
+// ══════════════════════════════════════════════════════════════
+// FEDERATED
+// ══════════════════════════════════════════════════════════════
+async function loadFederated(){
+  const status = await api('/api/v1/federated/status')||{n_clients:28,current_round:142,global_accuracy:.884,privacy_epsilon:.8};
+  const nodes  = await api('/api/v1/federated/nodes')||{nodes:[]};
+
+  $('fed-kpis').innerHTML=[
+    ['Active Nodes', (status.n_clients||28)+' / 28','var(--teal)','All states online'],
+    ['Last Aggregation','04:00 IST','var(--text)','5h 42m ago'],
+    ['Privacy Budget','ε = '+(status.privacy_epsilon||.8),'var(--amber)','Strong privacy level'],
+    ['Training Rounds',(status.current_round||142),'var(--text)','Since last reset'],
+  ].map(([l,v,c,s])=>`<div class="kpi"><div class="kpi-label">${l}</div><div class="kpi-val" style="color:${c};font-size:22px">${v}</div><div class="kpi-delta" style="color:var(--muted)">${s}</div></div>`).join('');
+
+  // Federated graph SVG
+  const svg = $('fed-graph');
+  const cx=200,cy=150,r=110;
+  const stateLabels=['MH','UP','RJ','TN','KA','WB','GJ','HR','PB','AP','MP','BR','OD','TG','KL'];
+  const n=stateLabels.length;
+  let svgContent=`<circle cx="${cx}" cy="${cy}" r="28" fill="rgba(61,126,255,.12)" stroke="var(--blue)" stroke-width="1.5"/>
+    <circle cx="${cx}" cy="${cy}" r="28" fill="none" stroke="rgba(61,126,255,.2)" stroke-width="1" class="spin-ring"/>
+    <text x="${cx}" y="${cy-5}" text-anchor="middle" fill="var(--blue)" font-size="8" font-family="JetBrains Mono" font-weight="700">CENTRAL</text>
+    <text x="${cx}" y="${cy+7}" text-anchor="middle" fill="var(--blue)" font-size="8" font-family="JetBrains Mono">AGGR.</text>`;
+  stateLabels.forEach((s,i)=>{
+    const a=(i/n)*2*Math.PI-Math.PI/2;
+    const nx=cx+r*Math.cos(a), ny=cy+r*Math.sin(a);
+    svgContent+=`<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="rgba(61,126,255,.2)" stroke-width="1" stroke-dasharray="4,3"/>
+      <circle cx="${nx}" cy="${ny}" r="14" fill="rgba(0,226,190,.08)" stroke="rgba(0,226,190,.45)" stroke-width="1"/>
+      <text x="${nx}" y="${ny+3}" text-anchor="middle" fill="var(--teal)" font-size="7.5" font-family="JetBrains Mono">${s}</text>`;
+    if(i%3===0){
+      svgContent+=`<circle r="3" fill="var(--blue)" opacity=".8"><animateMotion dur="${1.5+i*.1}s" repeatCount="indefinite" path="M${nx},${ny} L${cx},${cy}"/></circle>`;
+    }
+  });
+  svg.innerHTML=svgContent;
+
+  // Fed table
+  const stateData=[
+    ['Maharashtra',184000,.892],['Uttar Pradesh',312000,.876],['Rajasthan',156000,.881],
+    ['Tamil Nadu',198000,.914],['West Bengal',224000,.869],['Gujarat',142000,.902],
+    ['Haryana',89000,.853],['Karnataka',168000,.898],
+  ];
+  $('fed-table').innerHTML=stateData.map(([s,n,a])=>`<tr>
+    <td>${s}</td>
+    <td><span class="badge b-low">● ONLINE</span></td>
+    <td style="font-family:JetBrains Mono;font-size:10.5px;color:var(--teal)">${(a*100).toFixed(1)}%</td>
+    <td style="font-family:JetBrains Mono;font-size:10.5px;color:var(--muted)">${(n/1000).toFixed(0)}K</td>
+    <td style="font-size:10.5px;color:var(--muted)">5h ago</td>
+  </tr>`).join('')
+  +`<tr><td style="color:var(--muted)">+20 more states…</td><td>—</td><td style="font-family:JetBrains Mono;font-size:10.5px;color:var(--teal)">88.4% avg</td><td style="font-family:JetBrains Mono;font-size:10.5px;color:var(--muted)">1.2M total</td><td style="font-size:10.5px;color:var(--muted)">5h ago</td></tr>`;
+
+  // Round history chart
+  const rounds=Array.from({length:10},(_,i)=>({r:i+133,acc:.82+i*.007+Math.random()*.005}));
+  const rsvg=$('fed-chart');
+  const pts=rounds.map((r,i)=>`${i*60+10},${110-(r.acc-.82)*1500}`).join(' ');
+  rsvg.innerHTML=`<polyline class="spark-path" points="${pts}" fill="none" stroke="var(--teal)" stroke-width="2.5"/>
+    ${rounds.map((r,i)=>`<circle cx="${i*60+10}" cy="${110-(r.acc-.82)*1500}" r="3.5" fill="var(--s1)" stroke="var(--teal)" stroke-width="1.5"/>
+      <text x="${i*60+10}" y="118" text-anchor="middle" fill="var(--muted)" font-size="8" font-family="JetBrains Mono">R${r.r}</text>`).join('')}
+    <text x="5" y="12" fill="var(--muted)" font-size="9" font-family="JetBrains Mono">Global Accuracy (%)</text>
+    <text x="535" y="12" fill="var(--teal)" font-size="9" font-family="JetBrains Mono">${(rounds[9].acc*100).toFixed(1)}%</text>`;
+}
+
+async function triggerFedRound(){
+  const btn=event.target; btn.textContent='⏳ Running round…'; btn.disabled=true;
+  await new Promise(r=>setTimeout(r,1800));
+  btn.textContent='✓ Round complete'; btn.style.background='var(--teal)';
+  setTimeout(()=>{ btn.textContent='⟳ Trigger Round'; btn.style.background=''; btn.disabled=false; loadFederated(); },2000);
+}
+
+// ══════════════════════════════════════════════════════════════
+// COMPLIANCE
+// ══════════════════════════════════════════════════════════════
+async function loadCompliance(){
+  const data = await api('/api/v1/compliance/report');
+  const checklist = data?.regulatory_checklist?.checklist || [
+    {requirement:'Risk Categorization & Mitigation',framework:'NIST AI RMF',status:'PASS',evidence:'Risk matrix in audit trail'},
+    {requirement:'Transparency & Explainability',framework:'EU AI Act',status:'PASS',evidence:'100% XAI coverage (LIME/SHAP/Causal)'},
+    {requirement:'Human Oversight Mechanism',framework:'EU AI Act',status:'PASS',evidence:'Human review required for critical decisions'},
+    {requirement:'Data Minimization',framework:'DPDP 2023',status:'PASS',evidence:'Federated — raw data never centralised'},
+    {requirement:'AI Management System Governance',framework:'ISO/IEC 42001',status:'REVIEW',evidence:'Annual audit due in 47 days'},
+    {requirement:'Demographic Parity — all groups',framework:'Internal',status:'ACTION',evidence:'Rural/tribal disparity 6.7% above 5% threshold'},
+    {requirement:'Performance Monitoring',framework:'NIST AI RMF',status:'PASS',evidence:'Real-time dashboard with automated alerts'},
+    {requirement:'Incident Response Protocol',framework:'ISO/IEC 42001',status:'PASS',evidence:'Runbook documented; tested quarterly'},
+  ];
+
+  const passN=checklist.filter(c=>c.status==='PASS').length;
+  const actN =checklist.filter(c=>c.status==='ACTION').length;
+  const revN =checklist.filter(c=>c.status==='REVIEW').length;
+
+  $('compliance-kpis').innerHTML=[
+    ['Passing Checks',passN+'/'+checklist.length,'var(--teal)','Regulatory requirements met'],
+    ['Action Required',actN,'var(--red)','Requires immediate attention'],
+    ['Under Review',revN,'var(--amber)','Scheduled review pending'],
+    ['Overall Status',actN===0?'COMPLIANT':'CONDITIONAL','var(--amber)','Cross-framework assessment'],
+  ].map(([l,v,c,s])=>`<div class="kpi"><div class="kpi-label">${l}</div><div class="kpi-val" style="color:${c};font-size:${typeof v==='string'&&v.length>8?'16px':'28px'}">${v}</div><div class="kpi-delta" style="color:var(--muted);margin-top:6px">${s}</div></div>`).join('');
+
+  $('compliance-list').innerHTML=checklist.map(c=>{
+    const ico=c.status==='PASS'?'✅':c.status==='ACTION'?'🚨':'⏳';
+    const col=c.status==='PASS'?'var(--teal)':c.status==='ACTION'?'var(--red)':'var(--amber)';
+    return `<div class="check-row">
+      <div class="check-icon">${ico}</div>
+      <div class="check-body">
+        <div class="check-req">${c.requirement}</div>
+        <div class="check-fw">${c.evidence}</div>
+      </div>
+      <span class="badge ${c.status==='PASS'?'b-low':c.status==='ACTION'?'b-crit':'b-high'}" style="min-width:70px;justify-content:center">${c.framework}</span>
+    </div>`;
+  }).join('');
+
+  const dl = await api('/api/v1/audit/decision-log?limit=5');
+  const decisions=dl?.decisions||[];
+  $('audit-trail').innerHTML = decisions.length
+    ? `<table class="tbl"><thead><tr><th>Decision ID</th><th>District</th><th>Risk Level</th><th>Reviewed</th><th>Timestamp</th></tr></thead><tbody>
+      ${decisions.slice(0,5).map(d=>`<tr>
+        <td style="font-family:JetBrains Mono;font-size:9.5px;color:var(--muted)">${(d.decision_id||'DEC-DEMO').slice(0,14)}</td>
+        <td>${d.district_id||'—'}</td>
+        <td>${riskBadge(d.risk_level||'Green')}</td>
+        <td>${d.human_reviewed?'<span style="color:var(--teal)">✓</span>':'<span style="color:var(--amber)">Pending</span>'}</td>
+        <td style="font-family:JetBrains Mono;font-size:9.5px;color:var(--muted)">${(d.timestamp||new Date().toISOString()).slice(11,19)} IST</td>
+      </tr>`).join('')}</tbody></table>`
+    : `<div style="color:var(--muted);font-size:12px;padding:20px">No decisions logged yet. Run insights to populate the audit trail.</div>`;
+
+  $('xai-coverage').innerHTML=`
+    <div class="gauge">
+      ${[['LIME Coverage','1.00','f-teal'],['SHAP Availability','1.00','f-teal'],['Causal Explanation','0.85','f-blue'],['Narrative Generation','1.00','f-teal']].map(([n,v,c])=>gaugeRow(n,parseFloat(v),c)).join('')}
+    </div>
+    <div style="margin-top:14px;padding:11px;background:rgba(0,226,190,.05);border:1px solid rgba(0,226,190,.18);border-radius:8px;font-size:11.5px;color:var(--muted)">
+      <strong style="color:var(--teal)">ISO/IEC 42001:</strong> Explainability coverage satisfies transparency requirements. All high-risk decisions have full XAI documentation.
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════════════════════
+function exportReport(){
+  const report={
+    generated:new Date().toISOString(),
+    system:'PPIS v1.0',
+    summary:{districts_monitored:728,active_anomalies:17,accuracy:'88.4%',latency:'1.8 hr'},
+    compliance:'CONDITIONALLY COMPLIANT',
+    top_alerts:['Hisar CRITICAL — MSME stress','Jhansi CRITICAL — Political polarization'],
+  };
+  const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='ppis_report_'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+}
+
+// ══════════════════════════════════════════════════════════════
+// INITIALISE
+// ══════════════════════════════════════════════════════════════
+loadDashboard();
+loadXAI();
+</script>
+</body>
+</html>

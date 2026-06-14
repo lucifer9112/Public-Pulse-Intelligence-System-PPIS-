@@ -1,0 +1,300 @@
+# PPIS v2 — Docker Compose (Local Development + Staging)
+# Usage: docker-compose up -d
+# Dashboard: http://localhost:8000
+
+version: '3.9'
+
+# ── Shared network ─────────────────────────────────────────────────────────
+networks:
+  ppis-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# ── Shared volumes ──────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  influx_data:
+  redis_data:
+  kafka_data:
+  zookeeper_data:
+  prometheus_data:
+  grafana_data:
+  model_artifacts:
+  intelligence_graph_data:
+
+services:
+
+  # ── Core API Server ─────────────────────────────────────────────────────
+  ppis-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: ppis-api
+    ports:
+      - "8000:8000"
+    environment:
+      - PPIS_ENV=production
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=ppis_db
+      - DB_USER=ppis_user
+      - DB_PASSWORD=${DB_PASSWORD:-ppis_secret_2026}
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:-ppis_influx_token}
+      - INFLUXDB_ORG=ppis
+      - INFLUXDB_BUCKET=governance_metrics
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KAFKA_BOOTSTRAP=kafka:9092
+    volumes:
+      - model_artifacts:/app/models
+      - intelligence_graph_data:/app/data/graph
+      - ./config:/app/config:ro
+      - ./static:/app/static:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      influxdb:
+        condition: service_started
+    networks:
+      - ppis-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ppis.rule=Host(`ppis.local`)"
+
+  # ── Background Workers (Celery) ─────────────────────────────────────────
+  ppis-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    container_name: ppis-worker
+    command: python -m celery -A src.tasks worker --loglevel=info --concurrency=4
+    environment:
+      - PPIS_ENV=production
+      - DB_HOST=postgres
+      - REDIS_HOST=redis
+      - KAFKA_BOOTSTRAP=kafka:9092
+    volumes:
+      - model_artifacts:/app/models
+    depends_on:
+      - ppis-api
+      - redis
+      - kafka
+    networks:
+      - ppis-net
+    restart: unless-stopped
+
+  # ── Federated Learning Server ───────────────────────────────────────────
+  ppis-federated:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: ppis-federated
+    command: python -m src.federated.server --port 8080
+    ports:
+      - "8080:8080"
+    environment:
+      - PPIS_ENV=production
+      - FEDERATED_EPSILON=0.8
+      - FEDERATED_ROUNDS=10
+    volumes:
+      - model_artifacts:/app/models
+    networks:
+      - ppis-net
+    restart: unless-stopped
+
+  # ── Realtime Stream Processor ───────────────────────────────────────────
+  ppis-stream:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: ppis-stream
+    command: python -m src.realtime.processor
+    environment:
+      - PPIS_ENV=production
+      - KAFKA_BOOTSTRAP=kafka:9092
+      - DB_HOST=postgres
+    depends_on:
+      - kafka
+      - ppis-api
+    networks:
+      - ppis-net
+    restart: unless-stopped
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: ppis-postgres
+    environment:
+      - POSTGRES_DB=ppis_db
+      - POSTGRES_USER=ppis_user
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-ppis_secret_2026}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    networks:
+      - ppis-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ppis_user -d ppis_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── InfluxDB (Time-Series) ──────────────────────────────────────────────
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: ppis-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=ppis_admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUX_PASSWORD:-ppis_influx_2026}
+      - DOCKER_INFLUXDB_INIT_ORG=ppis
+      - DOCKER_INFLUXDB_INIT_BUCKET=governance_metrics
+      - DOCKER_INFLUXDB_INIT_RETENTION=30d
+    volumes:
+      - influx_data:/var/lib/influxdb2
+    networks:
+      - ppis-net
+    restart: unless-stopped
+
+  # ── Redis (Cache + Task Queue) ──────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: ppis-redis
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ppis-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ── Zookeeper (Kafka dependency) ────────────────────────────────────────
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: ppis-zookeeper
+    environment:
+      - ZOOKEEPER_CLIENT_PORT=2181
+      - ZOOKEEPER_TICK_TIME=2000
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+    networks:
+      - ppis-net
+    restart: unless-stopped
+
+  # ── Apache Kafka ─────────────────────────────────────────────────────────
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: ppis-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      - KAFKA_BROKER_ID=1
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      - KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_AUTO_CREATE_TOPICS_ENABLE=true
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - ppis-net
+    restart: unless-stopped
+
+  # ── Kafka Topic Initialiser ─────────────────────────────────────────────
+  kafka-init:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: ppis-kafka-init
+    depends_on:
+      - kafka
+    command: |
+      bash -c "
+        kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic political-sentiment-stream --partitions 3 --replication-factor 1 &&
+        kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic economic-indicators-stream --partitions 3 --replication-factor 1 &&
+        kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic social-complaints-stream --partitions 2 --replication-factor 1 &&
+        kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic ppis-alerts --partitions 1 --replication-factor 1 &&
+        echo 'Topics created'
+      "
+    networks:
+      - ppis-net
+
+  # ── Prometheus (Metrics) ─────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: ppis-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - prometheus_data:/prometheus
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.enable-lifecycle'
+    networks:
+      - ppis-net
+    restart: unless-stopped
+
+  # ── Grafana (Dashboards) ─────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: ppis-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-ppis_grafana_2026}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./docker/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - prometheus
+      - influxdb
+    networks:
+      - ppis-net
+    restart: unless-stopped
+
+  # ── Nginx (Reverse Proxy + Static Files) ────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: ppis-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./static:/usr/share/nginx/html:ro
+    depends_on:
+      - ppis-api
+    networks:
+      - ppis-net
+    restart: unless-stopped

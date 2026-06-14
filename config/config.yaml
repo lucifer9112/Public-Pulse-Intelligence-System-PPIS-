@@ -1,0 +1,176 @@
+# PPIS System Configuration
+# config/config.yaml
+
+system:
+  name: "Public Pulse Intelligence System"
+  version: "1.0.0"
+  environment: "production"  # development | staging | production
+  log_level: "INFO"
+
+# ── API ─────────────────────────────────────────────────────────────────────
+api:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  reload: false
+  cors_origins:
+    - "http://localhost:3000"
+    - "https://ppis.gov.in"
+
+# ── Databases ───────────────────────────────────────────────────────────────
+database:
+  postgresql:
+    host: "localhost"
+    port: 5432
+    name: "ppis_db"
+    user: "ppis_user"
+    password: "${DB_PASSWORD}"
+    pool_size: 20
+    max_overflow: 10
+
+  influxdb:
+    url: "http://localhost:8086"
+    token: "${INFLUXDB_TOKEN}"
+    org: "ppis"
+    bucket: "governance_metrics"
+
+  redis:
+    host: "localhost"
+    port: 6379
+    db: 0
+    ttl_seconds: 3600
+
+# ── Kafka ───────────────────────────────────────────────────────────────────
+kafka:
+  bootstrap_servers:
+    - "localhost:9092"
+  topics:
+    political_sentiment: "political-sentiment-stream"
+    economic_data: "economic-indicators-stream"
+    social_complaints: "social-complaints-stream"
+    health_data: "health-data-stream"
+    alerts: "ppis-alerts"
+  consumer_group: "ppis-consumer-group"
+
+# ── Federated Learning ──────────────────────────────────────────────────────
+federated:
+  server_address: "0.0.0.0:8080"
+  num_rounds: 10
+  min_fit_clients: 5
+  min_available_clients: 10
+  fraction_fit: 0.8
+  fraction_evaluate: 0.5
+  differential_privacy:
+    epsilon: 0.8
+    delta: 1.0e-5
+    sensitivity: 1.0
+    noise_multiplier: 1.1
+    max_grad_norm: 1.0
+
+# ── ML Models ───────────────────────────────────────────────────────────────
+models:
+  forecasting:
+    prophet:
+      changepoint_prior_scale: 0.05
+      seasonality_mode: "additive"
+      interval_width: 0.95
+    lstm:
+      seq_length: 30
+      hidden_units: 64
+      dropout: 0.2
+      epochs: 50
+      batch_size: 32
+
+  anomaly_detection:
+    isolation_forest:
+      contamination: 0.05
+      n_estimators: 100
+      random_state: 42
+    autoencoder:
+      reconstruction_threshold_percentile: 95
+
+  classification:
+    xgboost:
+      n_estimators: 200
+      learning_rate: 0.05
+      max_depth: 6
+      random_state: 42
+    risk_classes:
+      - "Green"
+      - "Yellow"
+      - "Red"
+      - "Critical"
+
+  nlp:
+    sentiment_model: "ai4bharat/indic-bert"
+    emotion_model: "ai4bharat/indic-bert-emotion"
+    topic_model: "bertopic"
+    supported_languages:
+      - "hindi"
+      - "english"
+      - "tamil"
+      - "telugu"
+      - "kannada"
+      - "malayalam"
+      - "bengali"
+      - "marathi"
+      - "gujarati"
+      - "punjabi"
+
+# ── GNN ─────────────────────────────────────────────────────────────────────
+gnn:
+  distance_threshold_km: 50
+  hidden_channels: 64
+  out_channels: 32
+  num_classes: 10
+  dropout: 0.5
+  learning_rate: 0.01
+  epochs: 100
+
+# ── Causal Inference ────────────────────────────────────────────────────────
+causal:
+  discovery_method: "pc"           # pc | notears | ges
+  estimation_method: "backdoor.linear_regression"
+  sensitivity_confounder_strength: 0.1
+
+# ── Policy Simulation ───────────────────────────────────────────────────────
+simulation:
+  n_simulations: 10000
+  horizon_months: 12
+  confidence_interval: 0.95
+
+# ── XAI ─────────────────────────────────────────────────────────────────────
+xai:
+  lime:
+    num_features: 10
+    num_samples: 500
+    kernel_width: 0.75
+  shap:
+    method: "tree"                 # tree | kernel
+    background_samples: 100
+
+# ── Fairness & Compliance ────────────────────────────────────────────────────
+compliance:
+  protected_attributes:
+    - gender
+    - caste
+    - region
+    - age_group
+  demographic_parity_threshold: 0.05
+  equalized_odds_threshold: 0.03
+  privacy_budget_epsilon: 0.8
+  audit_frequency_days: 30
+  frameworks:
+    - "NIST AI RMF"
+    - "ISO/IEC 42001"
+    - "EU AI Act"
+    - "India DPDP 2023"
+
+# ── Performance Targets ──────────────────────────────────────────────────────
+performance:
+  forecast_mape_threshold: 5.0
+  anomaly_f1_threshold: 0.85
+  classification_accuracy_threshold: 0.85
+  api_response_ms: 500
+  explanation_generation_s: 2
+  end_to_end_latency_hours: 2
